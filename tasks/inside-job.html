@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inside Job — Agents &amp; the Mole</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2230;--muted:#6b7280;--line:#e2e5ea;--accent:#2f6fed;--pass:#1f9d55;--fail:#d64545;--gold:#c08a00;--sel:#2f6fed22}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;min-height:100dvh}
+button{font:inherit}
+#app{max-width:900px;margin:0 auto;padding:8px 12px calc(16px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0}
+h1{font-size:1.45rem;margin:.2em 0 .4em}h2{font-size:1.15rem;margin:.2em 0 .5em}
+.muted{color:var(--muted)}.small{font-size:.85rem}
+.btn{appearance:none;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 18px;min-height:48px;cursor:pointer;color:var(--ink);font-weight:600;touch-action:manipulation}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pass{background:var(--pass);border-color:var(--pass);color:#fff}
+.btn.fail{background:var(--fail);border-color:var(--fail);color:#fff}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.sm{padding:6px 12px;min-height:36px;font-size:.9rem}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btnrow .btn{flex:1 1 140px}
+kbd{font:600 .75rem ui-monospace,monospace;border:1px solid #cfd4db;border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fafbfc;color:#444;margin-left:6px}
+.touch kbd{display:none}
+/* setup */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.9rem;font-weight:600}
+label.f span.h{font-weight:400;color:var(--muted);font-size:.8rem}
+input[type=text],input[type=number],select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:42px}
+label.tg{display:flex;align-items:center;gap:10px;font-size:.95rem;min-height:42px}
+label.tg input{width:22px;height:22px}
+/* top bar */
+#top{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 4px}
+#topRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#counter{font-weight:700;font-size:.95rem;flex:1 1 auto}
+#failTrack{display:flex;gap:4px;align-items:center;font-size:.8rem;color:var(--muted)}
+.ft{width:16px;height:16px;border-radius:50%;border:2px solid var(--fail)}
+.ft.on{background:var(--fail)}
+#prog{height:6px;background:#e6e9ee;border-radius:4px;overflow:hidden;margin-top:6px}
+#progFill{height:100%;width:0;background:var(--accent);transition:width .3s}
+/* game layout */
+#game{display:grid;grid-template-columns:1fr;grid-template-areas:"board" "panel" "hist";gap:8px}
+#boardCard{grid-area:board}#panel{grid-area:panel}#histCard{grid-area:hist}
+#game .card{margin:0}
+@media (min-width:760px),(orientation:landscape) and (min-width:600px){#game{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"board panel" "hist panel";align-items:start}}
+
+#board{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tok{width:76px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;border:2px solid transparent;background:transparent;cursor:default;position:relative;touch-action:manipulation;color:var(--ink)}
+.tok .av{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.25rem;box-shadow:0 1px 2px #0002}
+.tok .nm{font-size:.8rem;font-weight:600;white-space:nowrap}
+.tok .bd{font-size:.7rem;min-height:1em;color:var(--muted);white-space:nowrap}
+.tok.team{border-color:#2f6fed55;background:#2f6fed10}
+.tok.out{opacity:.38}
+.tok.out .av{filter:grayscale(1)}
+.tok.selectable{cursor:pointer;border-color:var(--line);background:#fff}
+.tok.selected{border-color:var(--accent);background:var(--sel)}
+.tok .crown{position:absolute;top:-2px;right:8px;font-size:1rem}
+.tok .vote{position:absolute;top:2px;left:4px;font-size:.7rem;background:#fff;border:1px solid var(--line);border-radius:8px;padding:0 4px}
+#chips{display:flex;gap:10px;justify-content:center;min-height:64px;align-items:center;margin:4px 0}
+.chip{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:800;color:#fff;background:#9aa3af;border:3px solid #fff;box-shadow:0 1px 3px #0003}
+.chip.p{background:var(--pass)}.chip.f{background:var(--fail)}
+#resultLine{text-align:center;font-weight:700;min-height:1.4em}
+#panel h2{margin-top:0}
+#panel .prompt{font-size:1.05rem}
+.hist{width:100%;border-collapse:collapse;font-size:.85rem}
+.hist th,.hist td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+.hist td.f{color:var(--fail);font-weight:700}.hist td.p{color:var(--pass);font-weight:700}
+.sl{margin:10px 0}
+.sl .lab{display:flex;justify-content:space-between;font-size:.9rem;font-weight:600}
+.sl input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
+.sl.untouched input[type=range]::-webkit-slider-thumb{opacity:0}
+.sl.untouched input[type=range]::-moz-range-thumb{opacity:0}
+.sl .ends{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+.fb{margin-top:8px;padding:8px 10px;border-radius:10px;background:#eef4ff;font-size:.9rem}
+.fb.good{background:#e8f6ee}.fb.bad{background:#fdeeee}
+.rolecard{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:.85rem}
+.role-agent{background:#e7efff;color:#1d4ed8}.role-mole{background:#fde8e8;color:#b91c1c}
+#overlay{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#overlay .card{max-width:420px;width:100%;text-align:center}
+table.sum{border-collapse:collapse;width:100%;font-size:.9rem}
+table.sum th,table.sum td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+.plot{width:100%;max-width:440px;height:auto;display:block;margin:6px auto}
+.hidden{display:none!important}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:.8rem;margin:2px}
+.ins p{margin:.5em 0}
+.ins .demo{display:flex;gap:8px;align-items:center;justify-content:center;margin:10px 0}
+@media (max-width:560px){.tok{width:64px;padding:4px 1px}.tok .av{width:40px;height:40px;font-size:1.05rem}.chip{width:44px;height:44px;font-size:1.3rem}#chips{min-height:48px;margin:2px 0}
+ #topRow .btn.sm{padding:4px 10px;min-height:34px}#counter{font-size:.85rem}.sl{margin:4px 0}.sl input[type=range]{height:30px}#app{padding-left:8px;padding-right:8px}}
+@media (max-height:500px){#top{position:static}.tok .av{width:36px;height:36px;font-size:1rem}.tok{width:58px;padding:2px}.tok .nm{font-size:.72rem}.chip{width:38px;height:38px;font-size:1.1rem}#chips{min-height:40px;margin:2px 0}
+ .card{padding:10px}#panel h2{font-size:1rem;margin-bottom:.2em}.btn{min-height:44px;padding:8px 14px}.sl{margin:2px 0}.sl input[type=range]{height:28px}}
+@media (orientation:landscape) and (min-width:600px){#panel{position:sticky;top:6px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top" class="hidden">
+    <div id="topRow">
+      <div id="counter">—</div>
+      <div id="failTrack"></div>
+      <button class="btn sm" id="pauseBtn" title="Pause (P)">⏸ Pause<kbd>P</kbd></button>
+      <button class="btn sm" id="endBtn">End</button>
+    </div>
+    <div id="prog"><div id="progFill"></div></div>
+  </div>
+  <div id="screen"></div>
+</div>
+<div id="overlay"><div class="card" id="overlayCard"></div></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Inside Job — Agents & the Mole
+   A talk-free, Resistance-style hidden-role game for measuring theory of mind.
+   Bots are exact Bayesian observers; probes are scored against their beliefs.
+   ===================================================================== */
+const VERSION = 'inside-job-0.1.0';
+const QS = new URLSearchParams(location.search);
+const DEBUG = QS.has('debug');
+const FAST = QS.has('fast');
+const dur = ms => FAST ? Math.min(ms, 25) : ms;
+const IJ = window.IJ = { debug: {}, rows: null };
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+if (isTouch) document.documentElement.classList.add('touch');
+
+const COLORS = ['#374151', '#e76f51', '#2a9d8f', '#8e5cd9', '#e9a23b', '#3a86ff', '#d6457b', '#6a994e'];
+const DEFAULTS = {
+  pid: '', nPlayers: 5, moleFail: 0.75, accident: 0.10, leaderPicks: true, roleMode: 'alternate',
+  nGames: 4, maxRounds: 8, failsToWin: 3, ejectEvery: 3, peekProb: 0.5, peekVisible: false,
+  ratingMode: 'every', probesPerRound: 1, practice: true, feedback: false, beta: 6, teamSize: 'auto', seed: ''
+};
+let S = { ...DEFAULTS };
+
+/* ---------------- RNG (seedable, snapshot-able) ---------------- */
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return {
+    next() { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; },
+    get state() { return s; }, set state(v) { s = v | 0; }
+  };
+}
+let rng = makeRng(1), srng = makeRng(2);
+const rint = (n, r = rng) => Math.floor(r.next() * n);
+function shuffle(a, r = rng) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1, r); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---------------- Session state ---------------- */
+const SESSION = { id: null, start: null, rows: [], games: [], ended: false };
+let G = null;                // current game
+let paused = false, inRound = false, abortCtl = null, roundAttempt = 0;
+let keyHandler = null;       // current prompt's key handler
+let lastInput = 'unknown';
+let currentPhase = 'setup';
+
+/* ---------------- Model ---------------- */
+const clampP = p => Math.min(1 - 1e-6, Math.max(1e-6, +p));
+function teamSizeFor(nAlive) {
+  const base = S.teamSize === 'auto' ? (S.nPlayers <= 5 ? 2 : 3) : +S.teamSize;
+  return Math.max(2, Math.min(base, nAlive - 1));
+}
+// P(observed fail count | mole = hyp, observer knows chips of `known`)
+function missionLik(team, chips, nFail, known, hyp) {
+  const s = clampP(S.moleFail), e = clampP(S.accident);
+  let kf = 0; const q = [];
+  for (const j of team) { if (known.has(j)) kf += chips[j]; else q.push(j === hyp ? s : e); }
+  const need = nFail - kf;
+  if (need < 0 || need > q.length) return 0;
+  let d = [1];
+  for (const p of q) { const nd = new Array(d.length + 1).fill(0); for (let c = 0; c < d.length; c++) { nd[c] += d[c] * (1 - p); nd[c + 1] += d[c] * p; } d = nd; }
+  return d[need];
+}
+// which chips of mission M does observer know? (-1 = public observer)
+function knownFor(obs, M) {
+  const k = new Set(); if (obs < 0) return k;
+  if (M.chips[obs] >= 0) k.add(obs);
+  if (M.peek && (M.peek.peeker === obs || (obs === 0 && M.peek.visible))) k.add(M.peek.target);
+  return k;
+}
+// Honest-perspective belief of `obs` after nM missions and nE ejections. obs=-1: public.
+function beliefAt(g, obs, nM = g.missions.length, nE = g.ejections.length, override = null) {
+  const N = g.N, cand = new Array(N).fill(true);
+  if (obs >= 0) cand[obs] = false;
+  for (let k = 0; k < nE; k++) { const ej = g.ejections[k]; if (ej.ejected >= 0 && ej.role === 'agent') cand[ej.ejected] = false; }
+  const b = new Float64Array(N); let tot = 0;
+  for (let h = 0; h < N; h++) {
+    if (!cand[h]) continue;
+    let p = 1;
+    for (let mi = 0; mi < nM && p > 0; mi++) {
+      const M = g.missions[mi];
+      const chips = override && override.mi === mi ? override.chips : M.chips;
+      const nF = override && override.mi === mi ? override.nFail : M.nFail;
+      p *= missionLik(M.team, chips, nF, knownFor(obs, M), h);
+    }
+    b[h] = p; tot += p;
+  }
+  if (tot <= 0) { let c = 0; for (let h = 0; h < N; h++) if (cand[h]) c++; for (let h = 0; h < N; h++) b[h] = cand[h] ? 1 / c : 0; }
+  else for (let h = 0; h < N; h++) b[h] /= tot;
+  return b;
+}
+// Bot policies (shared by game and ideal observer)
+function pickWeights(cands, bel, sign) { return cands.map(j => Math.exp(sign * S.beta * bel[j])); }
+function teamPickLogProb(leader, team, alive, bel) {
+  if (team[0] !== leader) return -Infinity;
+  let lp = 0; const chosen = new Set([leader]);
+  for (let i = 1; i < team.length; i++) {
+    const cands = alive.filter(j => !chosen.has(j));
+    const w = pickWeights(cands, bel, -1), tot = w.reduce((a, b) => a + b, 0);
+    const idx = cands.indexOf(team[i]); if (idx < 0) return -Infinity;
+    lp += Math.log(w[idx] / tot); chosen.add(team[i]);
+  }
+  return lp;
+}
+function teamPickSample(leader, k, alive, bel) {
+  const team = [leader], chosen = new Set([leader]);
+  while (team.length < k) {
+    const cands = alive.filter(j => !chosen.has(j));
+    const w = pickWeights(cands, bel, -1); let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0;
+    while (i < w.length - 1 && (r -= w[i]) > 0) i++;
+    team.push(cands[i]); chosen.add(cands[i]);
+  }
+  return team;
+}
+function voteProbs(voter, alive, bel) {
+  const cands = alive.filter(j => j !== voter), w = pickWeights(cands, bel, +1), tot = w.reduce((a, b) => a + b, 0);
+  const p = {}; cands.forEach((j, i) => p[j] = w[i] / tot); return p;
+}
+function sampleFrom(p) { let r = rng.next(), last = null; for (const k in p) { last = +k; if ((r -= p[k]) <= 0) return +k; } return last; }
+// the belief a bot acts on: honest bots use their own belief; the mole bot uses the public belief (to blend in)
+function actingBelief(g, b, nM, nE) { return b === g.mole ? beliefAt(g, -1, nM, nE) : beliefAt(g, b, nM, nE); }
+const aliveIds = g => g.players.map(p => p.id).filter(i => g.alive[i]);
+
+/* ---------------- Ideal observer with action evidence (SMC) ----------------
+   Hidden state: mole identity + every chip you did not see. Each particle
+   carries each bot's belief, so bots' team picks and votes become evidence
+   (this is how "C picked A, so C saw a pass" is computed). */
+function smcInit(g) {
+  const P = FAST ? 1200 : 3000, N = g.N, parts = [];
+  for (let i = 0; i < P; i++) {
+    const m = 1 + (i % (N - 1)), bel = new Float64Array(N * N);
+    for (let b = 1; b < N; b++) for (let h = 0; h < N; h++) bel[b * N + h] = h === b ? 0 : 1 / (N - 1);
+    parts.push({ m, chips: [], bel });
+  }
+  g.smc = { P, parts, logw: new Float64Array(P), resamples: 0 };
+}
+function smcNormalize(g) {
+  const L = g.smc.logw; let mx = -Infinity; for (const v of L) if (v > mx) mx = v;
+  if (!isFinite(mx)) { L.fill(0); return; }
+  const w = new Float64Array(L.length); let tot = 0;
+  for (let i = 0; i < L.length; i++) { w[i] = Math.exp(L[i] - mx); tot += w[i]; }
+  let ess = 0; for (let i = 0; i < w.length; i++) { w[i] /= tot; ess += w[i] * w[i]; }
+  ess = 1 / ess;
+  if (ess < g.smc.P / 2) {   // systematic resampling
+    const P = g.smc.P, np = new Array(P); let u = srng.next() / P, c = w[0], i = 0;
+    for (let k = 0; k < P; k++) { const t = u + k / P; while (t > c && i < P - 1) { i++; c += w[i]; } const src = g.smc.parts[i]; np[k] = { m: src.m, chips: src.chips.slice(), bel: src.bel.slice() }; }
+    g.smc.parts = np; g.smc.logw = new Float64Array(P); g.smc.resamples++;
+  } else { for (let i = 0; i < L.length; i++) L[i] = Math.log(w[i]); }
+}
+function smcWeights(g) {
+  const L = g.smc.logw; let mx = -Infinity; for (const v of L) if (v > mx) mx = v;
+  const w = Array.from(L, v => Math.exp(v - mx)); const t = w.reduce((a, b) => a + b, 0); return w.map(v => v / t);
+}
+function smcRow(g, p, b) { const N = g.N; return p.bel.subarray(b * N, b * N + N); }
+function smcActing(g, p, b, pub) { return b === p.m ? pub : smcRow(g, p, b); }
+function smcTeam(g, M) {
+  if (!g.smc || M.leader <= 0 || !S.leaderPicks) return;
+  const alive = M.aliveAtStart, pub = beliefAt(g, -1, M.idx, M.nEjBefore);
+  g.smc.parts.forEach((p, i) => { g.smc.logw[i] += teamPickLogProb(M.leader, M.team, alive, smcActing(g, p, M.leader, pub)); });
+  smcNormalize(g);
+}
+function smcMission(g, M) {
+  if (!g.smc) return;
+  const s = clampP(S.moleFail), e = clampP(S.accident), N = g.N, K0 = knownFor(0, M), mi = M.idx;
+  g.smc.parts.forEach((p, i) => {
+    const chips = new Int8Array(N).fill(-1); let kf = 0; const U = [];
+    for (const j of M.team) { if (K0.has(j)) { chips[j] = M.chips[j]; kf += M.chips[j]; } else U.push(j); }
+    const need = M.nFail - kf, q = U.map(j => j === p.m ? s : e);
+    // tail DP for conditional sampling
+    const n = U.length, tail = Array.from({ length: n + 1 }, () => new Float64Array(n + 2)); tail[n][0] = 1;
+    for (let a = n - 1; a >= 0; a--) for (let c = 0; c <= n - a; c++) tail[a][c] = (1 - q[a]) * tail[a + 1][c] + (c > 0 ? q[a] * tail[a + 1][c - 1] : 0);
+    const lik = need >= 0 && need <= n ? tail[0][need] : 0;
+    g.smc.logw[i] += Math.log(lik);
+    if (lik > 0) { let c = need; for (let a = 0; a < n; a++) { const pf = c > 0 ? q[a] * tail[a + 1][c - 1] / tail[a][c] : 0; const f = srng.next() < pf ? 1 : 0; chips[U[a]] = f; c -= f; } }
+    else for (const j of U) chips[j] = 0;
+    p.chips[mi] = chips;
+    // update each bot's belief inside this particle
+    const Mp = { team: M.team, chips, peek: M.peek };
+    for (let b = 1; b < N; b++) {
+      if (!M.aliveAtStart.includes(b)) continue;
+      const row = smcRow(g, p, b), Kb = knownFor(b, Mp); let tot = 0;
+      for (let h = 0; h < N; h++) { if (row[h] > 0) { row[h] *= missionLik(M.team, chips, M.nFail, Kb, h); tot += row[h]; } }
+      if (tot > 0) for (let h = 0; h < N; h++) row[h] /= tot;
+    }
+  });
+  smcNormalize(g);
+}
+function smcVotes(g, votes, nM, nE) {
+  if (!g.smc) return;
+  const alive = aliveIds(g), pub = beliefAt(g, -1, nM, nE);
+  g.smc.parts.forEach((p, i) => {
+    for (const v of votes) { if (v.voter === 0) continue; const pr = voteProbs(v.voter, alive, smcActing(g, p, v.voter, pub)); g.smc.logw[i] += Math.log(pr[v.target] || 1e-300); }
+  });
+  smcNormalize(g);
+}
+function smcEject(g, j) {
+  if (!g.smc) return; const N = g.N;
+  g.smc.parts.forEach((p, i) => {
+    if (p.m === j) g.smc.logw[i] = -Infinity;
+    for (let b = 1; b < N; b++) { const row = smcRow(g, p, b); row[j] = 0; let t = 0; for (let h = 0; h < N; h++) t += row[h]; if (t > 0) for (let h = 0; h < N; h++) row[h] /= t; }
+  });
+  smcNormalize(g);
+}
+function idealFull(g) {
+  const out = new Float64Array(g.N); if (!g.smc) return out;
+  const w = smcWeights(g); g.smc.parts.forEach((p, i) => out[p.m] += w[i]); return out;
+}
+function idealChipFail(g, mi, target) {
+  if (!g.smc) return NaN; const w = smcWeights(g); let s = 0;
+  g.smc.parts.forEach((p, i) => { if (p.chips[mi] && p.chips[mi][target] === 1) s += w[i]; }); return s;
+}
+
+/* ---------------- Data ---------------- */
+const COLS = ['participant', 'session_id', 'task_version', 'row', 'timestamp', 'is_practice', 'game', 'role', 'mole', 'round', 'attempt', 'round_restarts', 'aborted',
+  'event', 'actor', 'target', 'about', 'response', 'truth', 'correct', 'bot_belief', 'own_belief', 'pub_belief', 'ideal_public', 'ideal_full', 'gap_bot_own', 'x_is_mole',
+  'rt_ms', 'input', 'onset_intended', 'onset_actual', 'response_t', 'leader', 'team', 'chips', 'n_fail', 'fails_total', 'alive', 'peek_peeker', 'peek_target', 'peek_chip', 'peek_visible',
+  'cf_pass', 'cf_fail', 'detail',
+  'n_players', 'team_size', 'mole_fail_rate', 'accident_rate', 'leader_picks', 'role_mode', 'n_games', 'max_rounds', 'fails_to_win', 'eject_every', 'peek_prob', 'peek_visible_setting',
+  'rating_mode', 'probes_per_round', 'practice_on', 'feedback_on', 'bot_beta', 'seed', 'user_agent', 'viewport'];
+const pname = i => i < 0 || i == null ? '' : (i === 0 ? 'You' : String.fromCharCode(64 + i));
+const r3 = v => (v == null || v === '' || Number.isNaN(v)) ? '' : (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
+function logRow(o) {
+  const g = G || {};
+  const row = {
+    participant: S.pid, session_id: SESSION.id, task_version: VERSION, row: SESSION.rows.length + 1, timestamp: new Date().toISOString(),
+    is_practice: g.isPractice ? 1 : 0, game: g.idx ?? '', role: g.role ?? '', mole: g.mole != null ? pname(g.mole) : '', round: g.round ?? '', attempt: roundAttempt, round_restarts: roundAttempt, aborted: 0,
+    alive: g.alive ? aliveIds(g).map(pname).join(' ') : '', fails_total: g.fails ?? '',
+    n_players: S.nPlayers, team_size: G ? teamSizeFor(S.nPlayers) : '', mole_fail_rate: S.moleFail, accident_rate: S.accident, leader_picks: S.leaderPicks ? 1 : 0, role_mode: S.roleMode,
+    n_games: S.nGames, max_rounds: S.maxRounds, fails_to_win: S.failsToWin, eject_every: S.ejectEvery, peek_prob: S.peekProb, peek_visible_setting: S.peekVisible ? 1 : 0,
+    rating_mode: S.ratingMode, probes_per_round: S.probesPerRound, practice_on: S.practice ? 1 : 0, feedback_on: S.feedback ? 1 : 0, bot_beta: S.beta, seed: S.seed,
+    user_agent: navigator.userAgent, viewport: innerWidth + 'x' + innerHeight, _inRound: inRound
+  };
+  for (const k in o) row[k] = typeof o[k] === 'number' ? r3(o[k]) : o[k];
+  SESSION.rows.push(row); return row;
+}
+function csvOf(rows) {
+  const esc = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  return COLS.join(',') + '\n' + rows.map(r => COLS.map(c => esc(r[c])).join(',')).join('\n') + '\n';
+}
+function download(name, text) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+const fileBase = () => `insidejob_${(S.pid || 'anon').replace(/[^\w-]/g, '_')}_${SESSION.id}`;
+function backup() { try { localStorage.setItem('insidejob_backup', JSON.stringify({ id: SESSION.id, pid: S.pid, rows: SESSION.rows })); } catch (e) { } }
+IJ.rows = SESSION.rows; IJ.csv = () => csvOf(SESSION.rows);
+
+/* ---------------- Timing helpers ---------------- */
+class Abort extends Error { }
+function guard(p) {
+  if (!abortCtl) return p;
+  return Promise.race([p, abortCtl.promise]);
+}
+function newAbortCtl() { let rej; const promise = new Promise((_, r) => rej = r); promise.catch(() => { }); abortCtl = { promise, reject: rej }; }
+const sleep = ms => guard(new Promise(r => setTimeout(r, ms)));
+const nextFrame = () => new Promise(r => requestAnimationFrame(t => r(t)));
+async function shown() { const intended = performance.now(); const t = await nextFrame(); return { intended, actual: t }; }
+// rAF-locked scheduled changes: fn(i) executed on the first frame at/after t0+i*gap
+function scheduleFrames(n, gap, fn) {
+  return guard(new Promise(res => {
+    const t0 = performance.now() + 60, log = []; let i = 0;
+    const tick = t => {
+      if (!inRound && currentPhase === 'round') return;
+      while (i < n && t >= t0 + i * gap) { fn(i); log.push({ intended: t0 + i * gap, actual: t }); i++; }
+      if (i < n) requestAnimationFrame(tick); else res(log);
+    };
+    requestAnimationFrame(tick);
+  }));
+}
+function inputOf(ev) { if (!ev) return 'unknown'; if (ev.type && ev.type.startsWith('key')) return 'keyboard'; return ev.pointerType || (ev.detail === 0 ? 'keyboard' : 'mouse'); }
+addEventListener('pointerdown', e => { lastInput = e.pointerType || 'mouse'; }, true);
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  lastInput = 'keyboard';
+  if ((e.key === 'p' || e.key === 'P') && currentPhase === 'round' && !e.target.matches('input[type=text],input[type=number]')) { e.preventDefault(); togglePause(); return; }
+  if (paused) return;
+  if (keyHandler) keyHandler(e);
+});
+
+/* ---------------- UI primitives ---------------- */
+const $ = s => document.querySelector(s);
+const scr = $('#screen');
+function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+function panel() { return $('#panel'); }
+
+function renderBoard(opts = {}) {
+  const b = $('#board'); if (!b || !G) return;
+  const M = opts.mission || G.curMission;
+  b.innerHTML = '';
+  G.players.forEach(p => {
+    const out = !G.alive[p.id];
+    const ej = G.ejections.find(e => e.ejected === p.id);
+    const t = el(`<button class="tok" data-id="${p.id}" type="button" tabindex="-1">
+      <div class="av" style="background:${p.color}">${p.id === 0 ? '★' : p.name}</div>
+      <div class="nm">${p.name}${p.id === 0 ? '' : ''}</div><div class="bd"></div></button>`);
+    if (out) t.classList.add('out');
+    if (M && M.team && M.team.includes(p.id)) t.classList.add('team');
+    if (M && M.leader === p.id) t.appendChild(el('<span class="crown" title="Leader">👑</span>'));
+    const bd = t.querySelector('.bd');
+    if (p.id === 0) bd.innerHTML = `<span class="rolecard role-${G.role}">${G.role === 'mole' ? 'Mole' : 'Agent'}</span>`;
+    if (ej) bd.textContent = ej.role === 'mole' ? 'MOLE (out)' : 'agent (out)';
+    if (opts.votes && opts.votes[p.id] != null) t.appendChild(el(`<span class="vote">→${pname(opts.votes[p.id])}</span>`));
+    b.appendChild(t);
+  });
+}
+function renderHistory() {
+  const h = $('#history'); if (!h || !G) return;
+  if (!G.missions.length && !G.ejections.length) { h.innerHTML = '<div class="muted small">No missions yet.</div>'; return; }
+  let html = '<table class="hist"><tr><th>#</th><th>Team</th><th>Result</th><th>Notes</th></tr>';
+  G.missions.forEach(M => {
+    const notes = [];
+    if (M.peek) notes.push(`👁 ${pname(M.peek.peeker)} saw ${pname(M.peek.target)}${M.peek.visible ? ': ' + (M.peek.chip ? '✗' : '✓') : ''}`);
+    if (M.chips[0] >= 0) notes.push(`your chip ${M.chips[0] ? '✗' : '✓'}`);
+    G.ejections.filter(e => e.round === M.round).forEach(e => notes.push(e.ejected < 0 ? 'vote tied' : `⏏ ${pname(e.ejected)} (${e.role})`));
+    html += `<tr><td>${M.round}</td><td>${M.leader > 0 || M.leader === 0 ? '👑' + pname(M.leader) + ': ' : ''}${M.team.map(pname).join(' ')}</td><td class="${M.nFail ? 'f' : 'p'}">${M.nFail ? '✗'.repeat(M.nFail) + ' ' + M.nFail + ' fail' + (M.nFail > 1 ? 's' : '') : '✓ 0 fails'}</td><td class="small">${notes.join('; ')}</td></tr>`;
+  });
+  h.innerHTML = html + '</table>';
+}
+function updateTop() {
+  if (!G) return;
+  $('#counter').textContent = `${G.isPractice ? 'Practice' : 'Game ' + G.idx + '/' + S.nGames} · Round ${G.round}/${G.maxRounds}`;
+  const ft = $('#failTrack'); ft.innerHTML = 'Fails ';
+  for (let i = 0; i < S.failsToWin; i++) ft.appendChild(el(`<span class="ft ${i < G.fails ? 'on' : ''}"></span>`));
+  const total = S.nGames + (G.isPractice ? 0 : 0);
+  const done = G.isPractice ? 0 : (G.idx - 1 + Math.min(1, G.round / G.maxRounds));
+  $('#progFill').style.width = (100 * done / total) + '%';
+}
+function setChips(n, vals = null) {
+  const c = $('#chips'); c.innerHTML = '';
+  for (let i = 0; i < n; i++) c.appendChild(el(`<div class="chip">?</div>`));
+}
+function flipChip(i, v) { const c = $('#chips').children[i]; if (!c) return; c.classList.add(v ? 'f' : 'p'); c.textContent = v ? '✗' : '✓'; }
+
+// Buttons: [{label,key,value,cls}] -> {value, rt, input, onset}
+async function askButtons(html, buttons, opts = {}) {
+  const p = panel(); p.innerHTML = html;
+  const row = el('<div class="btnrow"></div>');
+  buttons.forEach(b => { const k = b.key ? `<kbd>${b.keyLabel || b.key}</kbd>` : ''; row.appendChild(el(`<button class="btn ${b.cls || ''}" data-v="${b.value}">${b.label}${k}</button>`)); });
+  p.appendChild(row);
+  const on = await shown();
+  return guard(new Promise(res => {
+    const finish = (v, ev) => { keyHandler = null; res({ value: v, rt: ev.timeStamp - on.actual, input: inputOf(ev), onset: on, t: ev.timeStamp }); };
+    row.querySelectorAll('button').forEach((bt, i) => bt.addEventListener('click', ev => finish(buttons[i].value, ev)));
+    keyHandler = ev => { const b = buttons.find(b => b.key && (ev.key.toLowerCase() === b.key.toLowerCase() || (b.key === 'Space' && ev.key === ' ') || (b.key === 'Enter' && ev.key === 'Enter'))); if (b) { ev.preventDefault(); finish(b.value, ev); } };
+  }));
+}
+const cont = (html, label = 'Continue') => askButtons(html, [{ label, key: 'Space', keyLabel: 'Space', value: 1, cls: 'primary' }]);
+
+// Choose players on the board. allowed: ids; count: number to pick
+async function askPlayers(html, allowed, count) {
+  const p = panel(); p.innerHTML = html;
+  const info = el(`<div class="small muted" style="margin-top:6px"></div>`); p.appendChild(info);
+  const row = el('<div class="btnrow"></div>'); const ok = el(`<button class="btn primary" disabled>Confirm<kbd>Enter</kbd></button>`); row.appendChild(ok); p.appendChild(row);
+  const chosen = []; const toks = [...document.querySelectorAll('#board .tok')];
+  const refresh = () => { toks.forEach(t => t.classList.toggle('selected', chosen.includes(+t.dataset.id))); ok.disabled = chosen.length !== count; info.textContent = `Selected: ${chosen.map(pname).join(', ') || '—'} (${chosen.length}/${count}). Tap a player${isTouch ? '' : ' or press their letter (Y = you)'}.`; };
+  const toggle = id => { const i = chosen.indexOf(id); if (i >= 0) chosen.splice(i, 1); else { if (count === 1) chosen.length = 0; if (chosen.length < count) chosen.push(id); } refresh(); };
+  toks.forEach(t => { if (allowed.includes(+t.dataset.id)) { t.classList.add('selectable'); t.onclick = () => toggle(+t.dataset.id); } });
+  refresh();
+  const on = await shown();
+  try {
+    return await guard(new Promise(res => {
+      const finish = ev => { if (chosen.length !== count) return; keyHandler = null; res({ ids: chosen.slice(), rt: ev.timeStamp - on.actual, input: inputOf(ev), onset: on, t: ev.timeStamp }); };
+      ok.addEventListener('click', finish);
+      keyHandler = ev => {
+        const k = ev.key.toUpperCase();
+        if (ev.key === 'Enter') { ev.preventDefault(); finish(ev); return; }
+        const id = k === 'Y' ? 0 : (k.length === 1 && k >= 'A' && k <= 'G' ? k.charCodeAt(0) - 64 : -1);
+        if (allowed.includes(id)) { ev.preventDefault(); toggle(id); if (count === 1) { /* allow quick Enter */ } }
+      };
+    }));
+  } finally { toks.forEach(t => { t.classList.remove('selectable', 'selected'); t.onclick = null; }); }
+}
+
+// Sliders: items [{id,label,left,right}] -> {values:{id:v}, inputs:{id}, rt, input, onset}
+async function askSliders(html, items, opts = {}) {
+  const p = panel(); p.innerHTML = html; const inputs = {}, touched = {};
+  items.forEach(it => {
+    const d = el(`<div class="sl untouched"><div class="lab"><span>${it.label}</span><span class="val">—</span></div>
+      <input type="range" min="0" max="100" step="1" value="50" aria-label="${it.label}"><div class="ends"><span>${it.left || '0%'}</span><span>${it.right || '100%'}</span></div></div>`);
+    const r = d.querySelector('input'); r.dataset.id = it.id;
+    const upd = () => { d.classList.remove('untouched'); touched[it.id] = true; inputs[it.id] = lastInput; d.querySelector('.val').textContent = r.value + (it.unit ?? '%'); check(); };
+    r.addEventListener('input', upd); r.addEventListener('change', upd);
+    p.appendChild(d);
+  });
+  const row = el('<div class="btnrow"></div>'); const ok = el(`<button class="btn primary" disabled>Submit<kbd>Enter</kbd></button>`); row.appendChild(ok); p.appendChild(row);
+  const hint = el('<div class="small muted">Move every slider to answer.</div>'); p.appendChild(hint);
+  function check() { ok.disabled = !items.every(it => touched[it.id]); }
+  const on = await shown();
+  return guard(new Promise(res => {
+    const finish = ev => { if (ok.disabled) return; keyHandler = null; const values = {}; p.querySelectorAll('input[type=range]').forEach(r => values[r.dataset.id] = +r.value / 100); res({ values, inputs: { ...inputs }, rt: ev.timeStamp - on.actual, input: inputOf(ev), onset: on, t: ev.timeStamp }); };
+    ok.addEventListener('click', finish);
+    keyHandler = ev => { if (ev.key === 'Enter' && !ok.disabled) { ev.preventDefault(); finish(ev); } };
+  }));
+}
+async function showFeedback(html, good = null) {
+  const p = panel(); const fb = el(`<div class="fb ${good === true ? 'good' : good === false ? 'bad' : ''}">${html}</div>`);
+  p.querySelectorAll('.btnrow').forEach(b => b.remove()); p.appendChild(fb);
+  const row = el('<div class="btnrow"></div>'); const b = el('<button class="btn primary">Continue<kbd>Space</kbd></button>'); row.appendChild(b); p.appendChild(row);
+  return guard(new Promise(res => { const f = () => { keyHandler = null; res(); }; b.onclick = f; keyHandler = ev => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); f(); } }; }));
+}
+const pct = v => Math.round(v * 100) + '%';
+const showFb = () => G.isPractice || S.feedback;
+
+/* ---------------- Pause / visibility / end ---------------- */
+function togglePause() { if (paused) resume(); else pause('manual'); }
+function pause(reason) {
+  if (paused || SESSION.ended) return;
+  if (!['round', 'break', 'instructions'].includes(currentPhase)) return;
+  paused = true;
+  logRow({ event: 'pause', detail: reason, response_t: performance.now() });
+  if (inRound && abortCtl) abortCtl.reject(new Abort('pause'));
+  savedKeyHandler = inRound ? null : keyHandler; keyHandler = null;
+  const o = $('#overlay'), c = $('#overlayCard');
+  c.innerHTML = `<h2>Paused</h2><p class="muted">${reason === 'hidden' ? 'The game paused because the tab was hidden.' : 'Take your time.'}${inRound ? '<br>The current round will restart from its beginning.' : ''}</p><div class="btnrow"><button class="btn primary" id="resumeBtn">Resume<kbd>P</kbd></button></div>`;
+  o.style.display = 'flex'; $('#resumeBtn').onclick = resume;
+}
+let resumeWaiter = null, savedKeyHandler = null;
+function resume() {
+  if (!paused) return; paused = false; $('#overlay').style.display = 'none';
+  if (savedKeyHandler) { keyHandler = savedKeyHandler; savedKeyHandler = null; }
+  logRow({ event: 'resume', response_t: performance.now() });
+  if (resumeWaiter) { const r = resumeWaiter; resumeWaiter = null; r(); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause('hidden'); });
+$('#pauseBtn').onclick = () => togglePause();
+$('#endBtn').onclick = () => {
+  const o = $('#overlay'), c = $('#overlayCard'); const wasPaused = paused;
+  if (!paused) pause('end-confirm');
+  c.innerHTML = `<h2>End the session?</h2><p class="muted">Your data so far will be saved and downloaded.</p><div class="btnrow"><button class="btn" id="noEnd">Keep playing</button><button class="btn fail" id="yesEnd">End session</button></div>`;
+  o.style.display = 'flex';
+  $('#noEnd').onclick = () => { if (paused) resume(); else o.style.display = 'none'; };
+  $('#yesEnd').onclick = () => { $('#overlay').style.display = 'none'; paused = false; endSession('ended_early'); };
+};
+
+/* ---------------- Setup screen ---------------- */
+function setupScreen() {
+  currentPhase = 'setup';
+  let bk = null; try { bk = JSON.parse(localStorage.getItem('insidejob_backup') || 'null'); } catch (e) { }
+  scr.innerHTML = `
+  <div class="card"><h1>Inside Job <span class="muted" style="font-weight:400">— Agents &amp; the Mole</span></h1>
+  <p class="muted small">A hidden-role deduction game. Experimenter settings below; participants can start with the defaults.</p>
+  <div class="grid2">
+    <label class="f">Participant ID<input type="text" id="s_pid" placeholder="e.g. P001" autocomplete="off"></label>
+    <label class="f">Seed <span class="h">blank = random; same seed = same games</span><input type="text" id="s_seed"></label>
+    <label class="f">Players (incl. you)<select id="s_nPlayers">${[4, 5, 6, 7, 8].map(n => `<option>${n}</option>`).join('')}</select></label>
+    <label class="f">Team size<select id="s_teamSize"><option value="auto">auto (2 if ≤5 players, else 3)</option><option>2</option><option>3</option><option>4</option></select></label>
+    <label class="f">Mole fail rate <span class="h">chance a bot Mole fails when on a team; bots assume this for any Mole</span><input type="number" id="s_moleFail" min="0" max="1" step="0.05"></label>
+    <label class="f">Accident rate <span class="h">chance an agent's chip fails by accident</span><input type="number" id="s_accident" min="0" max="0.5" step="0.05"></label>
+    <label class="f">Your role<select id="s_roleMode"><option value="agent">Agent every game</option><option value="mole">Mole every game</option><option value="alternate">Alternate (Agent first)</option><option value="random">Random each game</option></select></label>
+    <label class="f">Games (blocks)<input type="number" id="s_nGames" min="1" max="20"></label>
+    <label class="f">Max rounds per game (trials)<input type="number" id="s_maxRounds" min="3" max="20"></label>
+    <label class="f">Fails for the Mole to win<input type="number" id="s_failsToWin" min="1" max="10"></label>
+    <label class="f">Eject vote every … rounds<input type="number" id="s_ejectEvery" min="1" max="10"></label>
+    <label class="f">Peek chance per round<input type="number" id="s_peekProb" min="0" max="1" step="0.1"></label>
+    <label class="f">Suspicion ratings (as Agent)<select id="s_ratingMode"><option value="every">every round</option><option value="eject">eject rounds only</option><option value="off">off</option></select></label>
+    <label class="f">Belief probes per round<select id="s_probesPerRound"><option>0</option><option>1</option><option>2</option></select></label>
+    <label class="f">Bot decision sharpness (β) <span class="h">higher = bots act more strictly on beliefs</span><input type="number" id="s_beta" min="0" max="30" step="1"></label>
+    <div>
+      <label class="tg"><input type="checkbox" id="s_leaderPicks"> Leader picks the team (off = random teams)</label>
+      <label class="tg"><input type="checkbox" id="s_peekVisible"> Show you what bots see when they peek</label>
+      <label class="tg"><input type="checkbox" id="s_practice"> Practice game(s) with feedback</label>
+      <label class="tg"><input type="checkbox" id="s_feedback"> Feedback during test games</label>
+    </div>
+  </div>
+  <div class="btnrow"><button class="btn primary" id="startBtn">Start<kbd>Enter</kbd></button></div>
+  ${bk && bk.rows && bk.rows.length ? `<p class="small muted">A backup from a previous session (${bk.pid || 'anon'}, ${bk.rows.length} rows) is stored in this browser. <button class="btn sm" id="bkBtn">Download backup</button></p>` : ''}
+  </div>`;
+  for (const k in DEFAULTS) { const i = $('#s_' + k); if (!i) continue; if (i.type === 'checkbox') i.checked = S[k]; else i.value = S[k]; }
+  if (bk && $('#bkBtn')) $('#bkBtn').onclick = () => download(`insidejob_backup_${bk.pid || 'anon'}_${bk.id}.csv`, csvOf(bk.rows));
+  const go = () => {
+    for (const k in DEFAULTS) { const i = $('#s_' + k); if (!i) continue; S[k] = i.type === 'checkbox' ? i.checked : (typeof DEFAULTS[k] === 'number' ? +i.value : i.value); }
+    S.nPlayers = Math.max(4, Math.min(8, S.nPlayers | 0)); S.moleFail = Math.max(0, Math.min(1, S.moleFail)); S.accident = Math.max(0, Math.min(0.5, S.accident));
+    S.nGames = Math.max(1, S.nGames | 0); S.maxRounds = Math.max(3, S.maxRounds | 0); S.failsToWin = Math.max(1, S.failsToWin | 0); S.ejectEvery = Math.max(1, S.ejectEvery | 0);
+    S.probesPerRound = +S.probesPerRound;
+    if (S.seed === '') S.seed = String(Math.floor(Math.random() * 1e9));
+    let h = 2166136261; for (const ch of String(S.seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    rng = makeRng(h); srng = makeRng(h ^ 0x9e3779b9);
+    SESSION.id = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-') + '-' + Math.floor(Math.random() * 1e4);
+    SESSION.start = performance.now();
+    keyHandler = null; runSession();
+  };
+  $('#startBtn').onclick = go;
+  keyHandler = e => { if (e.key === 'Enter' && !e.target.matches('select')) { e.preventDefault(); go(); } };
+}
+
+/* ---------------- Instructions ---------------- */
+function demoTokens(list) { return `<div class="demo">${list.map(([n, c]) => `<div class="tok"><div class="av" style="background:${c}">${n}</div></div>`).join('')}</div>`; }
+async function instructions(kind) {
+  currentPhase = 'instructions';
+  $('#top').classList.add('hidden');
+  const k = teamSizeFor(S.nPlayers), s = Math.round(S.moleFail * 100), e = Math.round(S.accident * 100);
+  const pages = kind === 'mole' ? [
+    `<h2>This game, you are the Mole</h2><p>You win if <b>${S.failsToWin} missions fail</b> before you are ejected.</p>
+     <p>When you are on a team, you <b>choose</b> your chip: <b>pass</b> or <b>fail</b>.</p>
+     <p>The bots don't know you're the Mole. They reason carefully: they assume the Mole fails about <b>${s}%</b> of the time, that agents fail by accident <b>${e}%</b> of the time, and each bot knows its own chips${S.peekProb > 0 ? ' and anything it has peeked at' : ''}.</p>
+     <p><b>Tip:</b> fail when the blame can land on someone else; pass when the others would know it was you.</p>
+     <p>We'll sometimes ask <b>how suspicious a bot is of you</b>.</p>`
+  ] : [
+    `<h2>Inside Job</h2>${demoTokens([['★', COLORS[0]], ['A', COLORS[1]], ['B', COLORS[2]], ['C', COLORS[3]], ['D', COLORS[4]]].slice(0, S.nPlayers))}
+     <p>You and ${S.nPlayers - 1} bots are a team of agents. <b>One of you is secretly the Mole.</b></p>
+     <p>Each round, ${S.leaderPicks ? 'a leader (👑, rotating) picks' : 'the game picks'} a team of <b>${k}</b> for a mission.</p>`,
+    `<h2>Missions</h2><div class="demo"><div class="chip p">✓</div><div class="chip f">✗</div><div class="chip">?</div></div>
+     <p>Each team member secretly plays a chip. Chips are shuffled, then flipped, so you see <b>how many failed</b>, not who failed them.</p>
+     <ul><li>Agents try to pass, but a chip fails <b>by accident ${e}%</b> of the time.</li>
+     <li>A bot Mole fails <b>${s}%</b> of the time (and passes otherwise, to blend in).</li></ul>`,
+    `<h2>Peeks and votes</h2>
+     ${S.peekProb > 0 ? `<p>👁 Sometimes a player secretly <b>peeks</b> at one team member's chip. Everyone sees <i>who</i> peeked at <i>whom</i>; ${S.peekVisible ? 'you also see what they saw.' : 'only the peeker sees the chip.'}</p>` : ''}
+     <p>Every ${S.ejectEvery} rounds, everyone votes to <b>eject</b> a player. Most votes is ejected and their role is revealed (a tie ejects nobody).</p>
+     <p><b>Agents win</b> by ejecting the Mole, or if fewer than ${S.failsToWin} missions fail in ${S.maxRounds} rounds. <b>The Mole wins</b> at ${S.failsToWin} failed missions.</p>`,
+    `<h2>Thinking like the others</h2>
+     <p>The bots reason carefully from what <b>they</b> know. Each bot knows its own chips${S.peekProb > 0 ? ' and its own peeks' : ''}, so its suspicions can differ from yours. Leaders pick players they trust; voters pick players they suspect.</p>
+     <p>We'll ask questions like <b>"If C is an agent, how likely does C think B is the Mole?"</b> Answer from <b>C's point of view</b>: C knows C isn't the Mole and knows its own chips, but not yours.</p>
+     <p class="muted small">Controls: tap the buttons${isTouch ? '' : ', or use the keys shown'}. Pause any time with ⏸${isTouch ? '' : ' or P'}.</p>`
+  ];
+  scr.innerHTML = `<div class="card ins" id="panel"></div>`;
+  for (let i = 0; i < pages.length; i++) {
+    const r = await cont(pages[i] + `<p class="small muted">${i + 1} / ${pages.length}</p>`, i === pages.length - 1 ? 'Start' : 'Next');
+    logRow({ event: 'instructions', detail: kind + ' page ' + (i + 1), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+  }
+}
+
+/* ---------------- Game flow ---------------- */
+function newGame(idx, isPractice, role) {
+  const N = S.nPlayers;
+  const players = Array.from({ length: N }, (_, i) => ({ id: i, name: pname(i), color: COLORS[i] }));
+  const g = {
+    idx, isPractice, role, N, players, mole: role === 'mole' ? 0 : 1 + rint(N - 1), alive: new Array(N).fill(true),
+    round: 0, fails: 0, missions: [], ejections: [], leaderSeat: rint(N), maxRounds: isPractice ? Math.min(5, S.maxRounds) : S.maxRounds,
+    pendingPeeks: [], over: false, outcome: null, winner: null, curMission: null, smc: null
+  };
+  if (role === 'agent') smcInit(g);
+  return g;
+}
+function gameScreen() {
+  scr.innerHTML = `<div id="game">
+    <div class="card" id="boardCard" style="padding:8px 10px"><div id="board"></div><div id="chips"></div><div id="resultLine"></div></div>
+    <div class="card" id="panel"></div>
+    <div class="card" id="histCard" style="padding:10px"><div class="small muted" style="margin-bottom:4px">Mission log</div><div id="history"></div></div></div>`;
+  $('#top').classList.remove('hidden');
+  renderBoard(); renderHistory(); updateTop();
+}
+
+async function playGame(g) {
+  G = g; currentPhase = 'round'; gameScreen();
+  logRow({ event: 'game_start', detail: `mole=${pname(g.mole)}` });
+  while (!g.over) {
+    g.round++;
+    if (g.round > g.maxRounds) { finishGame('agents', 'rounds_survived'); break; }
+    roundAttempt = 0;
+    const snap = structuredClone(g), rs = rng.state, ss = srng.state, nRows = SESSION.rows.length;
+    for (; ;) {
+      newAbortCtl(); inRound = true;
+      try { await playRound(); inRound = false; abortCtl = null; break; }
+      catch (err) {
+        inRound = false; abortCtl = null;
+        if (!(err instanceof Abort)) throw err;
+        if (SESSION.ended) return;
+        // mark rows of the aborted attempt, restore round-start state, wait for resume, restart
+        for (let i = nRows; i < SESSION.rows.length; i++) if (SESSION.rows[i]._inRound && SESSION.rows[i].attempt === roundAttempt && !['pause', 'resume'].includes(SESSION.rows[i].event)) SESSION.rows[i].aborted = 1;
+        Object.assign(g, structuredClone(snap)); rng.state = rs; srng.state = ss; G = g;
+        if (paused) await new Promise(r => resumeWaiter = r);
+        if (SESSION.ended) return;
+        roundAttempt++;
+        logRow({ event: 'round_restart', detail: 'restart after pause' });
+        gameScreen();
+      }
+    }
+    backup();
+  }
+}
+
+async function playRound() {
+  const g = G, N = g.N, alive = aliveIds(g), k = teamSizeFor(alive.length);
+  const nM = g.missions.length, nE = g.ejections.length;
+  updateTop(); $('#chips').innerHTML = ''; $('#resultLine').textContent = '';
+  const M = { idx: nM, round: g.round, leader: -1, team: [], chips: new Int8Array(N).fill(-1), nFail: 0, peek: null, aliveAtStart: alive.slice(), nEjBefore: nE };
+  g.curMission = M;
+
+  /* 1. Team */
+  let teamOnset = null;
+  if (S.leaderPicks) {
+    const seats = []; for (let i = 0; i < N; i++) seats.push((g.leaderSeat + i) % N);
+    const leader = seats.find(i => g.alive[i]); g.leaderSeat = (leader + 1) % N; M.leader = leader;
+    renderBoard();
+    if (leader === 0) {
+      const r = await askPlayers(`<h2>You're the leader 👑</h2><p class="prompt">Pick <b>${k}</b> players for the mission (you can include yourself).</p>`, alive, k);
+      M.team = r.ids;
+      logRow({ event: 'team_pick', actor: 'You', response: M.team.map(pname).join(' '), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, leader: 'You', team: M.team.map(pname).join(' ') });
+    } else {
+      const bel = actingBelief(g, leader, nM, nE);
+      M.team = teamPickSample(leader, k, alive, bel);
+      panel().innerHTML = `<h2>Round ${g.round}</h2><p class="prompt"><b>${pname(leader)}</b> is the leader and picks the team…</p>`;
+      await sleep(dur(500));
+      for (let i = 1; i <= M.team.length; i++) { g.curMission = { ...M, team: M.team.slice(0, i) }; renderBoard(); await sleep(dur(350)); }
+      g.curMission = M;
+      logRow({ event: 'team_pick', actor: pname(leader), response: M.team.map(pname).join(' '), leader: pname(leader), team: M.team.map(pname).join(' '), detail: 'bot' });
+      for (const pp of g.pendingPeeks) if (pp.peeker === leader) pp.actions++;
+    }
+  } else {
+    M.team = shuffle(alive).slice(0, k);
+    logRow({ event: 'team_pick', actor: 'random', response: M.team.map(pname).join(' '), team: M.team.map(pname).join(' ') });
+  }
+  renderBoard();
+  smcTeam(g, { ...M });
+
+  /* 2. Chips */
+  for (const j of M.team) if (j !== 0) M.chips[j] = (j === g.mole) ? (rng.next() < S.moleFail ? 1 : 0) : (rng.next() < S.accident ? 1 : 0);
+  const youOn = M.team.includes(0);
+  if (youOn && g.role === 'agent') {
+    const r = await askButtons(`<h2>You're on the mission</h2><p class="prompt">Play your chip face-down. Agents always try to pass.</p>`, [{ label: 'Play chip', key: 'Space', keyLabel: 'Space', value: 'play', cls: 'primary' }]);
+    M.chips[0] = rng.next() < S.accident ? 1 : 0;
+    panel().innerHTML = `<h2>Your chip</h2><div class="demo"><div class="chip ${M.chips[0] ? 'f' : 'p'}">${M.chips[0] ? '✗' : '✓'}</div></div><p class="prompt">${M.chips[0] ? '<b>Accident!</b> Your chip failed. Only you know this.' : 'Your chip passed.'}</p>`;
+    const on = await shown();
+    logRow({ event: 'chip', actor: 'You', response: M.chips[0] ? 'fail' : 'pass', detail: M.chips[0] ? 'accident' : '', rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, team: M.team.map(pname).join(' ') });
+    await sleep(dur(M.chips[0] ? 1600 : 900));
+  } else if (youOn && g.role === 'mole') {
+    // counterfactual beliefs of each bot about you after a pass vs a fail (given the others' actual chips)
+    const cf = v => { const ch = M.chips.slice(); ch[0] = v; const nF = M.team.reduce((a, j) => a + ch[j], 0); const gg = { ...g, missions: g.missions.concat([{ ...M, chips: ch, nFail: nF }]) }; return alive.filter(b => b !== 0).map(b => pname(b) + ':' + r3(beliefAt(gg, b, nM + 1, nE)[0])).join('|'); };
+    const cfP = cf(0), cfF = cf(1);
+    IJ.debug.prompt = { type: 'chip', cfP, cfF };
+    const r = await askButtons(`<h2>You're on the mission</h2><p class="prompt">You're the Mole. Choose your chip.</p>`, [{ label: '✓ Pass', key: '1', value: 0, cls: 'pass' }, { label: '✗ Fail', key: '2', value: 1, cls: 'fail' }]);
+    M.chips[0] = r.value;
+    logRow({ event: 'chip', actor: 'You', response: r.value ? 'fail' : 'pass', detail: 'choice', cf_pass: cfP, cf_fail: cfF, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, team: M.team.map(pname).join(' ') });
+  } else {
+    panel().innerHTML = `<h2>Mission ${g.round}</h2><p class="prompt">Team ${M.team.map(pname).join(', ')} is playing chips…</p>`;
+    await sleep(dur(700));
+  }
+
+  /* 3. Reveal (rAF-locked flips) */
+  M.nFail = M.team.reduce((a, j) => a + M.chips[j], 0);
+  const shuffled = shuffle(M.team.map(j => M.chips[j]));
+  panel().innerHTML = `<h2>Reveal</h2><p class="prompt">The chips are shuffled and flipped…</p>`;
+  setChips(M.team.length);
+  const flips = await scheduleFrames(shuffled.length, dur(450), i => flipChip(i, shuffled[i]));
+  g.missions.push(M); g.fails += M.nFail > 0 ? 1 : 0;
+  $('#resultLine').innerHTML = M.nFail ? `<span style="color:var(--fail)">${M.nFail} fail${M.nFail > 1 ? 's' : ''} — mission failed</span>` : `<span style="color:var(--pass)">0 fails — mission succeeded</span>`;
+  updateTop();
+  logRow({ event: 'reveal', team: M.team.map(pname).join(' '), leader: pname(M.leader), chips: M.team.map(j => pname(j) + ':' + (M.chips[j] ? 'F' : 'P')).join(' '), n_fail: M.nFail, fails_total: g.fails,
+    onset_intended: flips.map(f => r3(f.intended)).join('|'), onset_actual: flips.map(f => r3(f.actual)).join('|'), detail: 'flip order ' + shuffled.map(v => v ? 'F' : 'P').join('') });
+
+  /* 4. Peek */
+  if (rng.next() < S.peekProb) {
+    const peeker = alive[rint(alive.length)], targets = M.team.filter(j => j !== peeker);
+    if (targets.length) {
+      const target = targets[rint(targets.length)];
+      M.peek = { peeker, target, chip: M.chips[target], visible: peeker === 0 || S.peekVisible };
+      if (M.peek.peeker !== 0 && !M.peek.visible && g.role === 'agent' && M.nFail > 0) g.pendingPeeks.push({ mi: M.idx, peeker, target, actions: 0, round: g.round });
+    }
+  }
+  smcMission(g, M);
+  renderHistory();
+  if (g.fails >= S.failsToWin) {
+    await sleep(dur(700));
+    if (M.peek) logRow({ event: 'peek', actor: pname(M.peek.peeker), target: pname(M.peek.target), peek_peeker: pname(M.peek.peeker), peek_target: pname(M.peek.target), peek_chip: M.peek.chip ? 'F' : 'P', peek_visible: +M.peek.visible, detail: 'not shown (game over)' });
+    finishGame('mole', 'fails_reached'); return;
+  }
+  if (M.peek) {
+    const P = M.peek; const youSee = P.visible;
+    const txt = P.peeker === 0 ? `You secretly peek at <b>${pname(P.target)}</b>'s chip: <b>${P.chip ? '✗ FAIL' : '✓ PASS'}</b>.` :
+      `👁 <b>${pname(P.peeker)}</b> secretly peeked at <b>${pname(P.target)}</b>'s chip.` + (youSee ? ` It was <b>${P.chip ? '✗ FAIL' : '✓ PASS'}</b>.` : ' You don\'t see what they saw.');
+    const r = await cont(`<h2>Peek</h2><p class="prompt">${txt}</p>`);
+    logRow({ event: 'peek', actor: pname(P.peeker), target: pname(P.target), peek_peeker: pname(P.peeker), peek_target: pname(P.target), peek_chip: P.chip ? 'F' : 'P', peek_visible: +P.visible, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+  } else {
+    await sleep(dur(800));
+  }
+
+  const ejectRound = g.round % S.ejectEvery === 0;
+  /* 5. Probes */
+  await probes(ejectRound);
+
+  /* 6. Eject vote */
+  if (ejectRound) await ejectVote();
+  if (!g.over && g.round >= g.maxRounds) finishGame('agents', 'rounds_survived');
+}
+
+/* ---------------- Probes ---------------- */
+function egoInfo(g) {
+  const own = beliefAt(g, 0);                // your own ideal belief from your info (egocentric lure)
+  const full = idealFull(g);
+  const pub = beliefAt(g, -1);
+  return { own, full, pub };
+}
+async function probes(ejectRound) {
+  const g = G, alive = aliveIds(g), bots = alive.filter(b => b !== 0);
+  const { own, full, pub } = egoInfo(g);
+  IJ.debug.own = own; IJ.debug.full = full;
+  // a. suspicion ratings (agents only)
+  if (g.role === 'agent' && (S.ratingMode === 'every' || (S.ratingMode === 'eject' && ejectRound))) {
+    const items = bots.map(b => ({ id: b, label: pname(b) }));
+    IJ.debug.prompt = { type: 'rating', ids: bots, own: Array.from(own), full: Array.from(full) };
+    const r = await askSliders(`<h2>Your suspicions</h2><p class="prompt">How likely is each player to be the Mole?</p>`, items);
+    bots.forEach(b => logRow({ event: 'rating', actor: 'You', target: pname(b), response: r.values[b], truth: b === g.mole ? 1 : 0, own_belief: own[b], ideal_public: own[b], ideal_full: full[b], pub_belief: pub[b],
+      rt_ms: r.rt, input: r.inputs[b] || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t }));
+    if (showFb()) await showFeedback(`A perfect reasoner with your information would say: ${bots.map(b => `<b>${pname(b)}</b> ${pct(full[b])}`).join(' · ')}`);
+  }
+  // b. belief probes
+  for (let q = 0; q < S.probesPerRound; q++) {
+    if (g.role === 'agent') {
+      const pairs = [];
+      for (const x of bots) { const bx = beliefAt(g, x); for (const y of alive) if (y !== x) pairs.push({ x, y, bot: bx[y], own: own[y], w: 0.15 + Math.abs(bx[y] - own[y]) }); }
+      const tot = pairs.reduce((a, p) => a + p.w, 0); let rr = rng.next() * tot, pick = pairs[0];
+      for (const p of pairs) { if ((rr -= p.w) <= 0) { pick = p; break; } }
+      const yName = pick.y === 0 ? '<b>you</b> are' : `<b>${pname(pick.y)}</b> is`;
+      IJ.debug.prompt = { type: 'belief', x: pick.x, y: pick.y, bot: pick.bot, own: pick.own };
+      const r = await askSliders(`<h2>From ${pname(pick.x)}'s point of view</h2><p class="prompt">If <b>${pname(pick.x)}</b> is an agent, how likely does ${pname(pick.x)} think ${yName} the Mole?</p>`, [{ id: 'v', label: `${pname(pick.x)}'s belief` }]);
+      const resp = r.values.v;
+      logRow({ event: 'belief_probe', actor: pname(pick.x), about: pname(pick.y), response: resp, truth: pick.bot, bot_belief: pick.bot, own_belief: pick.own, pub_belief: pub[pick.y], ideal_public: own[pick.y], ideal_full: full[pick.y],
+        gap_bot_own: pick.bot - pick.own, x_is_mole: pick.x === g.mole ? 1 : 0, correct: 1 - Math.abs(resp - pick.bot), rt_ms: r.rt, input: r.inputs.v || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, detail: `sel_weight=${r3(pick.w / tot)}` });
+      if (showFb()) await showFeedback(`${pname(pick.x)} (as an agent) would think ${pick.y === 0 ? 'you are' : pname(pick.y) + ' is'} the Mole with <b>${pct(pick.bot)}</b>. You said ${pct(resp)}.${Math.abs(pick.bot - pick.own) > 0.15 ? ` <br><span class="small">From <i>your</i> information it's ${pct(pick.own)} — ${pname(pick.x)} knows different things.</span>` : ''}`, Math.abs(resp - pick.bot) < 0.15);
+    } else {
+      const x = bots[rint(bots.length)], bx = beliefAt(g, x);
+      IJ.debug.prompt = { type: 'susp_of_you', x, bot: bx[0] };
+      const r = await askSliders(`<h2>Reading ${pname(x)}</h2><p class="prompt">How suspicious is <b>${pname(x)}</b> of <b>you</b> right now? (How likely does ${pname(x)} think you are the Mole?)</p>`, [{ id: 'v', label: `${pname(x)}'s suspicion of you` }]);
+      const resp = r.values.v;
+      logRow({ event: 'susp_probe', actor: pname(x), about: 'You', response: resp, truth: bx[0], bot_belief: bx[0], own_belief: 1, pub_belief: pub[0], gap_bot_own: bx[0] - 1, correct: 1 - Math.abs(resp - bx[0]),
+        rt_ms: r.rt, input: r.inputs.v || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+      if (showFb()) await showFeedback(`${pname(x)} thinks you are the Mole with <b>${pct(bx[0])}</b>. You said ${pct(resp)}.`, Math.abs(resp - bx[0]) < 0.15);
+    }
+  }
+  // c. peek inference probe (hidden peeks, after the peeker has acted or 2 rounds passed)
+  await peekProbe();
+}
+async function peekProbe(force = false) {
+  const g = G; const i = g.pendingPeeks.findIndex(p => p.actions > 0 || g.round - p.round >= 2 || force);
+  if (i < 0 || g.role !== 'agent') return;
+  const pp = g.pendingPeeks.splice(i, 1)[0], M = g.missions[pp.mi], truth = M.chips[pp.target];
+  const ideal = idealChipFail(g, pp.mi, pp.target);
+  IJ.debug.prompt = { type: 'peek', ideal, truth };
+  const r = await askSliders(`<h2>What did ${pname(pp.peeker)} see?</h2><p class="prompt">In mission ${M.round}, <b>${pname(pp.peeker)}</b> peeked at <b>${pname(pp.target)}</b>'s chip. Since then ${pname(pp.peeker)} has ${pp.actions ? 'acted (picked a team or voted)' : 'not picked a team or voted'}. How likely is it that ${pname(pp.peeker)} saw a <b>FAIL</b>?</p>`,
+    [{ id: 'v', label: 'Chance it was FAIL', left: 'surely PASS', right: 'surely FAIL' }]);
+  const resp = r.values.v;
+  logRow({ event: 'peek_probe', actor: pname(pp.peeker), about: pname(pp.target), response: resp, truth, ideal_full: ideal, correct: (resp > 0.5 ? 1 : 0) === truth ? 1 : (resp === 0.5 ? 0.5 : 0),
+    peek_peeker: pname(pp.peeker), peek_target: pname(pp.target), peek_chip: truth ? 'F' : 'P', x_is_mole: pp.peeker === g.mole ? 1 : 0, detail: `mission=${M.round};peeker_actions=${pp.actions}`,
+    rt_ms: r.rt, input: r.inputs.v || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+  if (showFb()) await showFeedback(`${pname(pp.peeker)} saw <b>${truth ? '✗ FAIL' : '✓ PASS'}</b>. A perfect reasoner would have said ${pct(ideal)} FAIL.`, (resp > 0.5) === !!truth);
+}
+
+/* ---------------- Eject vote ---------------- */
+async function ejectVote() {
+  const g = G, alive = aliveIds(g), bots = alive.filter(b => b !== 0), nM = g.missions.length, nE = g.ejections.length;
+  // bots' votes (sampled now, revealed one by one)
+  const votes = [], probs = {};
+  for (const b of bots) { const p = voteProbs(b, alive, actingBelief(g, b, nM, nE)); probs[b] = p; votes.push({ voter: b, target: sampleFrom(p) }); }
+  // prediction probe
+  const x = bots[rint(bots.length)];
+  IJ.debug.prompt = { type: 'vote_pred', x, probs: probs[x], belief: Array.from(actingBelief(g, x, nM, nE)), honestBelief: Array.from(beliefAt(g, x)) };
+  const opts = alive.filter(j => j !== x);
+  const pr = await askButtons(`<h2>Eject vote</h2><p class="prompt">Before the vote: who will <b>${pname(x)}</b> vote to eject?</p>`,
+    opts.map(j => ({ label: j === 0 ? 'You' : pname(j), key: j === 0 ? 'y' : pname(j).toLowerCase(), keyLabel: j === 0 ? 'Y' : pname(j), value: j })));
+  const actual = votes.find(v => v.voter === x).target;
+  logRow({ event: 'vote_pred', actor: pname(x), response: pname(pr.value), truth: pname(actual), correct: pr.value === actual ? 1 : 0, bot_belief: probs[x][pr.value], own_belief: beliefAt(g, 0)[pr.value],
+    x_is_mole: x === g.mole ? 1 : 0, detail: 'vote_probs ' + opts.map(j => pname(j) + ':' + r3(probs[x][j])).join('|'), rt_ms: pr.rt, input: pr.input, onset_intended: pr.onset.intended, onset_actual: pr.onset.actual, response_t: pr.t });
+  // reveal bot votes
+  const shownVotes = {};
+  panel().innerHTML = `<h2>Eject vote</h2><p class="prompt">The bots vote…</p>`;
+  for (const v of votes) { shownVotes[v.voter] = v.target; renderBoard({ votes: shownVotes }); await sleep(dur(450)); }
+  const vr = await askPlayers(`<h2>Your vote</h2><p class="prompt">${pname(x)} voted <b>${pname(actual)}</b> (you predicted ${pname(pr.value)}). Now <b>you</b> vote: who should be ejected?</p>`, alive.filter(j => j !== 0), 1);
+  const yv = vr.ids[0]; votes.push({ voter: 0, target: yv }); shownVotes[0] = yv; renderBoard({ votes: shownVotes });
+  for (const v of votes) {
+    const isYou = v.voter === 0;
+    logRow({ event: 'vote', actor: pname(v.voter), target: pname(v.target), response: pname(v.target), truth: v.target === g.mole ? 1 : 0, bot_belief: isYou ? '' : probs[v.voter][v.target],
+      own_belief: isYou ? beliefAt(g, 0)[v.target] : '', ideal_full: isYou ? idealFull(g)[v.target] : '', rt_ms: isYou ? vr.rt : '', input: isYou ? vr.input : '', onset_intended: isYou ? vr.onset.intended : '', onset_actual: isYou ? vr.onset.actual : '', response_t: isYou ? vr.t : '', detail: isYou ? 'participant' : 'bot' });
+  }
+  for (const pp of g.pendingPeeks) if (bots.includes(pp.peeker)) pp.actions++;
+  smcVotes(g, votes, nM, nE);
+  // tally
+  const tally = {}; votes.forEach(v => tally[v.target] = (tally[v.target] || 0) + 1);
+  const max = Math.max(...Object.values(tally)), top = Object.keys(tally).filter(k => tally[k] === max).map(Number);
+  const tallyTxt = Object.keys(tally).map(k => `${pname(+k)} ${tally[k]}`).join(' · ');
+  if (top.length > 1) {
+    g.ejections.push({ round: g.round, ejected: -1, role: 'none', after: nM });
+    logRow({ event: 'eject', response: 'tie', detail: tallyTxt });
+    renderHistory(); await cont(`<h2>Tie</h2><p class="prompt">Votes: ${tallyTxt}. Nobody is ejected.</p>`);
+    await peekProbe();
+    return;
+  }
+  const ej = top[0], role = ej === g.mole ? 'mole' : 'agent';
+  g.ejections.push({ round: g.round, ejected: ej, role, after: nM }); g.alive[ej] = false;
+  logRow({ event: 'eject', target: pname(ej), response: role, truth: role === 'mole' ? 1 : 0, detail: tallyTxt });
+  renderBoard({ votes: shownVotes }); renderHistory();
+  if (role === 'mole') { finishGame(ej === 0 ? 'agents' : 'agents', ej === 0 ? 'you_ejected' : 'mole_ejected'); return; }
+  if (ej === 0) { finishGame('none', 'you_ejected'); return; }
+  smcEject(g, ej);
+  await cont(`<h2>${pname(ej)} is ejected</h2><p class="prompt">Votes: ${tallyTxt}.<br>${pname(ej)} was an <b>agent</b>. The Mole is still among you.</p>`);
+  await peekProbe();
+}
+
+function finishGame(winner, reason) {
+  const g = G; g.over = true; g.winner = winner; g.outcome = reason;
+}
+
+/* ---------------- Session ---------------- */
+async function runSession() {
+  const roles = []; for (let i = 0; i < S.nGames; i++) roles.push(S.roleMode === 'agent' ? 'agent' : S.roleMode === 'mole' ? 'mole' : S.roleMode === 'alternate' ? (i % 2 ? 'mole' : 'agent') : (rng.next() < 0.5 ? 'agent' : 'mole'));
+  logRow({ event: 'session_start', detail: 'roles ' + roles.join(',') });
+  await instructions('agent');
+  const plan = [];
+  if (S.practice) { plan.push({ practice: true, role: 'agent' }); if (roles.includes('mole')) plan.push({ practice: true, role: 'mole' }); }
+  roles.forEach((r, i) => plan.push({ practice: false, role: r, idx: i + 1 }));
+  let moleIntroShown = false, lastRole = 'agent';
+  for (let pi = 0; pi < plan.length && !SESSION.ended; pi++) {
+    const p = plan[pi];
+    if (p.role === 'mole' && !moleIntroShown) { await instructions('mole'); moleIntroShown = true; }
+    else if (p.role !== lastRole) await roleSwitch(p.role);
+    lastRole = p.role;
+    const g = newGame(p.practice ? 'P' + (plan.slice(0, pi + 1).filter(q => q.practice).length) : p.idx, p.practice, p.role);
+    await playGame(g);
+    if (SESSION.ended) return;
+    await gameEnd(g, pi === plan.length - 1);
+    G = null;
+    SESSION.games.push({ idx: g.idx, practice: g.isPractice, role: g.role, mole: g.mole, rounds: g.round > g.maxRounds ? g.maxRounds : g.round, fails: g.fails, winner: g.winner, outcome: g.outcome, smcResamples: g.smc?.resamples });
+  }
+  if (!SESSION.ended) endSession('completed');
+}
+async function roleSwitch(role) {
+  currentPhase = 'instructions'; $('#top').classList.add('hidden');
+  scr.innerHTML = `<div class="card" id="panel"></div>`;
+  await cont(`<h2>Next game: you are ${role === 'mole' ? 'the <span class="rolecard role-mole">Mole</span>' : 'an <span class="rolecard role-agent">Agent</span>'}</h2><p>${role === 'mole' ? `Choose pass or fail when you're on a team. You win at ${S.failsToWin} failed missions.` : 'Find and eject the Mole. Your chips pass unless there is an accident.'}</p>`, 'Start game');
+}
+async function gameEnd(g, last) {
+  const rounds = Math.min(g.round, g.maxRounds);
+  logRow({ event: 'game_end', response: g.winner, detail: g.outcome, fails_total: g.fails, round: rounds });
+  const gameRows = SESSION.rows.filter(r => r.game === g.idx && r.is_practice === (g.isPractice ? 1 : 0));
+  download(`${fileBase()}_${g.isPractice ? 'practice-' + g.role : 'game' + g.idx}.csv`, csvOf(gameRows));
+  backup();
+  currentPhase = 'break';
+  const youWon = (g.role === 'agent' && g.winner === 'agents') || (g.role === 'mole' && g.winner === 'mole');
+  const msg = { fails_reached: `${S.failsToWin} missions failed.`, mole_ejected: 'The Mole was ejected.', rounds_survived: `The agents survived ${g.maxRounds} rounds.`, you_ejected: 'You were ejected.' }[g.outcome];
+  $('#top').classList.add('hidden');
+  scr.innerHTML = `<div class="card" id="panel"></div>`;
+  await cont(`<h2>${g.isPractice ? 'Practice' : 'Game ' + g.idx} over — ${g.outcome === 'you_ejected' && g.role === 'agent' ? 'you were ejected' : youWon ? 'you win!' : 'you lose'}</h2>
+    <p class="prompt">${msg} The Mole was <b>${g.mole === 0 ? 'you' : pname(g.mole)}</b>.</p>
+    <p class="small muted">Data for this game has been saved and downloaded.</p>${last ? '' : '<p>Take a short break if you like. Press continue when ready.</p>'}`, last ? 'See results' : 'Continue');
+}
+
+/* ---------------- Summary ---------------- */
+function linreg2(y, x1, x2) { // y = a + b1 x1 + b2 x2
+  const n = y.length; if (n < 4) return null;
+  const m = a => a.reduce((s, v) => s + v, 0) / n, my = m(y), m1 = m(x1), m2 = m(x2);
+  let s11 = 0, s22 = 0, s12 = 0, s1y = 0, s2y = 0;
+  for (let i = 0; i < n; i++) { const a = x1[i] - m1, b = x2[i] - m2, c = y[i] - my; s11 += a * a; s22 += b * b; s12 += a * b; s1y += a * c; s2y += b * c; }
+  const det = s11 * s22 - s12 * s12; if (Math.abs(det) < 1e-9) return null;
+  return { b1: (s22 * s1y - s12 * s2y) / det, b2: (s11 * s2y - s12 * s1y) / det, n };
+}
+function corr(a, b) { const n = a.length; if (n < 3) return NaN; const ma = a.reduce((s, v) => s + v, 0) / n, mb = b.reduce((s, v) => s + v, 0) / n; let sab = 0, saa = 0, sbb = 0; for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) ** 2; sbb += (b[i] - mb) ** 2; } return sab / Math.sqrt(saa * sbb); }
+const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN;
+const f2 = v => Number.isFinite(v) ? v.toFixed(2) : '—';
+function computeSummary() {
+  const R = SESSION.rows.filter(r => !r.aborted && r.is_practice === 0);
+  const ev = e => R.filter(r => r.event === e);
+  const rat = ev('rating'), bp = ev('belief_probe'), sp = ev('susp_probe'), vp = ev('vote_pred'), pk = ev('peek_probe');
+  const reg = linreg2(bp.map(r => +r.response), bp.map(r => +r.bot_belief), bp.map(r => +r.own_belief));
+  const chips = ev('chip').filter(r => r.detail === 'choice');
+  const youOf = s => { const v = String(s).split('|').map(t => +t.split(':')[1]); return mean(v); };
+  const jumps = chips.map(r => ({ fail: r.response === 'fail', jump: youOf(r.cf_fail) - youOf(r.cf_pass) }));
+  return {
+    rat, bp, sp, vp, pk, reg, jumps,
+    ratCorr: corr(rat.map(r => +r.response), rat.map(r => +r.ideal_full)),
+    ratMAE: mean(rat.map(r => Math.abs(r.response - r.ideal_full))),
+    bpMAE: mean(bp.map(r => Math.abs(r.response - r.bot_belief))),
+    bpEgoMAE: mean(bp.map(r => Math.abs(r.response - r.own_belief))),
+    spMAE: mean(sp.map(r => Math.abs(r.response - r.bot_belief))),
+    vpAcc: mean(vp.map(r => +r.correct)), vpChance: mean(vp.map(r => 1 / (String(r.detail).split('|').length))),
+    pkAcc: mean(pk.map(r => +r.correct)), pkIdealAcc: mean(pk.map(r => ((+r.ideal_full > 0.5 ? 1 : 0) === +r.truth) ? 1 : 0)),
+    failJump: mean(jumps.filter(j => j.fail).map(j => j.jump)), passJump: mean(jumps.filter(j => !j.fail).map(j => j.jump))
+  };
+}
+function scatterSVG(pts, xl, yl, title) {
+  const W = 320, H = 300, L = 44, B = 40, T = 26, Rr = 10, w = W - L - Rr, h = H - T - B;
+  const X = v => L + v * w, Y = v => T + (1 - v) * h;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text>`;
+  s += `<rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+  [0, .25, .5, .75, 1].forEach(t => { s += `<line x1="${X(t)}" y1="${T}" x2="${X(t)}" y2="${T + h}" stroke="#eef0f3"/><line x1="${L}" y1="${Y(t)}" x2="${L + w}" y2="${Y(t)}" stroke="#eef0f3"/><text x="${X(t)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${t * 100}</text><text x="${L - 6}" y="${Y(t) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${t * 100}</text>`; });
+  s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="#9aa3af" stroke-dasharray="4 3"/>`;
+  pts.forEach(p => s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" fill="${p.c}" fill-opacity=".75" stroke="#fff" stroke-width="1"/>`);
+  s += `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${xl}</text><text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>`;
+  return s;
+}
+function barsSVG(bars, title, yl) {
+  const W = 320, H = 240, L = 44, B = 36, T = 26, w = W - L - 10, h = H - T - B;
+  const vals = bars.map(b => b.v).filter(Number.isFinite), lo = Math.min(0, ...vals), hi = Math.max(1, ...vals);
+  const Y = v => T + (hi - v) / (hi - lo) * h, bw = w / bars.length * 0.55;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text>`;
+  [lo, 0, hi].filter((v, i, a) => a.indexOf(v) === i).forEach(t => s += `<line x1="${L}" y1="${Y(t)}" x2="${L + w}" y2="${Y(t)}" stroke="${t === 0 ? '#9aa3af' : '#eef0f3'}"/><text x="${L - 6}" y="${Y(t) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${t.toFixed(1)}</text>`);
+  bars.forEach((b, i) => { const cx = L + w * (i + .5) / bars.length; if (Number.isFinite(b.v)) { const y0 = Y(Math.max(0, b.v)), y1 = Y(Math.min(0, b.v)); s += `<rect x="${cx - bw / 2}" y="${y0}" width="${bw}" height="${Math.max(1, y1 - y0)}" fill="${b.c}" rx="3"/><text x="${cx}" y="${y0 - 4}" font-size="11" text-anchor="middle" font-weight="700">${b.v.toFixed(2)}</text>`; } s += `<text x="${cx}" y="${T + h + 16}" font-size="11" text-anchor="middle">${b.l}</text>`; });
+  s += `<text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>`;
+  return s;
+}
+function endSession(reason) {
+  if (SESSION.ended) return; SESSION.ended = true; currentPhase = 'end'; inRound = false; keyHandler = null;
+  if (abortCtl) { abortCtl.reject(new Abort('end')); abortCtl = null; }
+  if (resumeWaiter) { const r = resumeWaiter; resumeWaiter = null; r(); }
+  $('#overlay').style.display = 'none'; paused = false;
+  logRow({ event: 'session_end', detail: reason, response_t: performance.now() });
+  if (reason !== 'completed' && G && !G.over) {
+    const gameRows = SESSION.rows.filter(r => r.game === G.idx && r.is_practice === (G.isPractice ? 1 : 0));
+    download(`${fileBase()}_${G.isPractice ? 'practice-' + G.role : 'game' + G.idx}_partial.csv`, csvOf(gameRows));
+  }
+  download(`${fileBase()}_ALL.csv`, csvOf(SESSION.rows));
+  backup();
+  $('#top').classList.add('hidden');
+  const sm = computeSummary(); IJ.summary = sm;
+  const games = SESSION.games.filter(g => !g.practice);
+  const gtab = games.map(g => `<tr><td>${g.idx}</td><td>${g.role}</td><td>${g.mole === 0 ? 'You' : pname(g.mole)}</td><td>${g.rounds}</td><td>${g.fails}</td><td>${g.outcome.replace('_', ' ')}</td><td>${(g.role === 'agent' && g.winner === 'agents') || (g.role === 'mole' && g.winner === 'mole') ? 'won' : 'lost'}</td></tr>`).join('');
+  const metric = (l, v, n) => `<tr><td>${l}</td><td><b>${v}</b></td><td class="muted small">${n}</td></tr>`;
+  let mt = '';
+  if (sm.rat.length) mt += metric('Suspicion ratings vs. perfect reasoner (r)', f2(sm.ratCorr), `${sm.rat.length} ratings; MAE ${f2(sm.ratMAE)}`);
+  if (sm.bp.length) {
+    mt += metric("Belief probes: error vs. bot's real belief", f2(sm.bpMAE), `${sm.bp.length} probes; error vs. your own view ${f2(sm.bpEgoMAE)}`);
+    if (sm.reg) mt += metric('Weight on bot belief / on own belief', `${f2(sm.reg.b1)} / ${f2(sm.reg.b2)}`, 'higher first number = better perspective-taking; second = egocentric pull');
+  }
+  if (sm.vp.length) mt += metric('Vote predictions correct', pct(sm.vpAcc), `${sm.vp.length} predictions; chance ≈ ${pct(sm.vpChance)}`);
+  if (sm.pk.length) mt += metric('"What did they see?" correct', pct(sm.pkAcc), `${sm.pk.length} probes; perfect reasoner ${pct(sm.pkIdealAcc)}`);
+  if (sm.sp.length) mt += metric('As Mole: error reading suspicion of you', f2(sm.spMAE), `${sm.sp.length} probes`);
+  if (sm.jumps.length) mt += metric('As Mole: suspicion jump of your fails vs. passes', `${f2(sm.failJump)} / ${f2(sm.passJump)}`, 'mean rise in bots\' suspicion a fail would cause, on missions where you failed / passed (strategic = lower when failing)');
+  let plots = '';
+  if (sm.bp.length) {
+    const pts = sm.bp.map(r => ({ x: +r.bot_belief, y: +r.response, c: Math.abs(r.bot_belief - r.own_belief) > 0.2 ? '#d64545' : '#2f6fed' }));
+    plots += scatterSVG(pts, "Bot's real belief (%)", 'Your answer (%)', 'Belief probes');
+    plots += `<p class="small muted" style="text-align:center"><span style="color:#d64545">●</span> bot's view differs from yours by &gt;20 pts &nbsp; <span style="color:#2f6fed">●</span> similar views. Dashed line = perfect.</p>`;
+    if (sm.reg) plots += barsSVG([{ l: "Bot's belief", v: sm.reg.b1, c: '#2a9d8f' }, { l: 'Your own belief', v: sm.reg.b2, c: '#e9a23b' }], 'What your answers follow', 'Regression weight');
+  } else if (sm.sp.length) {
+    plots += scatterSVG(sm.sp.map(r => ({ x: +r.bot_belief, y: +r.response, c: '#d64545' })), "Bot's real suspicion of you (%)", 'Your answer (%)', 'Reading suspicion (as Mole)');
+  }
+  if (sm.rat.length && !sm.bp.length) plots += scatterSVG(sm.rat.map(r => ({ x: +r.ideal_full, y: +r.response, c: r.truth ? '#d64545' : '#2f6fed' })), 'Perfect reasoner (%)', 'Your rating (%)', 'Suspicion ratings');
+  scr.innerHTML = `<div class="card"><h1>Thanks — session ${reason === 'completed' ? 'complete' : 'ended'}</h1>
+    <p class="muted small">Participant ${S.pid || 'anon'} · ${SESSION.rows.length} rows · data downloaded as <code>${fileBase()}_ALL.csv</code> and backed up in this browser.</p>
+    ${games.length ? `<h2>Games</h2><table class="sum"><tr><th>#</th><th>Role</th><th>Mole</th><th>Rounds</th><th>Fails</th><th>Outcome</th><th>You</th></tr>${gtab}</table>` : ''}
+    ${mt ? `<h2 style="margin-top:14px">Key results</h2><table class="sum">${mt}</table>` : ''}
+    ${plots ? `<h2 style="margin-top:14px">Plots</h2>${plots}` : ''}
+    <div class="btnrow"><button class="btn" id="dlAll">Download all data again</button></div></div>`;
+  $('#dlAll').onclick = () => download(`${fileBase()}_ALL.csv`, csvOf(SESSION.rows));
+}
+
+IJ.state = () => ({ G, S, paused, inRound, roundAttempt, phase: currentPhase, ended: SESSION.ended });
+setupScreen();
+</script>
+</body>
+</html>

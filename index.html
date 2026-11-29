@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task games</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2230;--muted:#6b7280;--line:#e2e5ea;--accent:#2f6fed}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 48px}
+h1{margin:0 0 .3em;font-size:1.7rem}
+.intro{color:var(--muted);max-width:640px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:22px}
+a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;color:inherit;text-decoration:none;transition:box-shadow .15s,border-color .15s}
+a.card:hover{border-color:var(--accent);box-shadow:0 4px 14px #2f6fed1a}
+.card h2{margin:.1em 0 .3em;font-size:1.1rem}
+.card p{margin:0;color:var(--muted);font-size:.92rem}
+.tags{margin-top:10px}.tag{display:inline-block;font-size:.75rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin:2px 4px 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Task games</h1>
+  <p class="intro">Small browser experiments for cognitive science. Each task is a single HTML file that runs offline in the browser, on desktop or phone. Data stays on the device and is saved as CSV downloads. Nothing is uploaded.</p>
+  <div class="cards">
+    <a class="card" href="tasks/inside-job.html">
+      <h2>Inside Job</h2>
+      <p>A talk-free hidden-role game (Agents vs. a Mole). The bots reason exactly from what they each know, so you can score how well a player tracks what <i>others</i> believe: perspective-taking, egocentric bias, and inferring hidden knowledge from actions.</p>
+      <div class="tags"><span class="tag">theory of mind</span><span class="tag">social deduction</span><span class="tag">deception</span></div>
+    </a>
+  </div>
+</main>
+</body>
+</html>

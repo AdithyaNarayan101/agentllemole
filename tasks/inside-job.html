@@ -68,7 +68,7 @@ label.tg input{width:22px;height:22px}
 #panel .prompt{font-size:1.05rem}
 .hist{width:100%;border-collapse:collapse;font-size:.85rem}
 .hist th,.hist td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
-.hist td.f{color:var(--fail);font-weight:700}.hist td.p{color:var(--pass);font-weight:700}
+.hist td.f{color:var(--fail);font-weight:700;white-space:nowrap}.hist td.p{color:var(--pass);font-weight:700;white-space:nowrap}
 .sl{margin:10px 0}
 .sl .lab{display:flex;justify-content:space-between;font-size:.9rem;font-weight:600}
 .sl input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
@@ -421,7 +421,7 @@ function renderHistory() {
     const notes = [];
     if (M.peek) notes.push(`👁 ${pname(M.peek.peeker)} saw ${pname(M.peek.target)}${M.peek.visible ? ': ' + (M.peek.chip ? '✗' : '✓') : ''}`);
     if (M.chips[0] >= 0) notes.push(`your chip ${M.chips[0] ? '✗' : '✓'}`);
-    G.ejections.filter(e => e.round === M.round).forEach(e => notes.push(e.ejected < 0 ? 'vote tied' : `⏏ ${pname(e.ejected)} (${e.role})`));
+    G.ejections.filter(e => e.round === M.round).forEach(e => notes.push((e.votes ? 'votes ' + e.votes.map(([a, b]) => pname(a) + '→' + pname(b)).join(' ') + '; ' : '') + (e.ejected < 0 ? 'tie, no one out' : `⏏ ${pname(e.ejected)} (${e.role})`)));
     html += `<tr><td>${M.round}</td><td>${M.leader > 0 || M.leader === 0 ? '👑' + pname(M.leader) + ': ' : ''}${M.team.map(pname).join(' ')}</td><td class="${M.nFail ? 'f' : 'p'}">${M.nFail ? '✗'.repeat(M.nFail) + ' ' + M.nFail + ' fail' + (M.nFail > 1 ? 's' : '') : '✓ 0 fails'}</td><td class="small">${notes.join('; ')}</td></tr>`;
   });
   h.innerHTML = html + '</table>';
@@ -860,12 +860,16 @@ async function ejectVote() {
   const actual = votes.find(v => v.voter === x).target;
   logRow({ event: 'vote_pred', actor: pname(x), response: pname(pr.value), truth: pname(actual), correct: pr.value === actual ? 1 : 0, bot_belief: probs[x][pr.value], own_belief: beliefAt(g, 0)[pr.value],
     x_is_mole: x === g.mole ? 1 : 0, detail: 'vote_probs ' + opts.map(j => pname(j) + ':' + r3(probs[x][j])).join('|'), rt_ms: pr.rt, input: pr.input, onset_intended: pr.onset.intended, onset_actual: pr.onset.actual, response_t: pr.t });
-  // reveal bot votes
+  // your vote is cast secretly; nobody's vote is shown until everyone has voted
+  const vr = await askPlayers(`<h2>Your vote</h2><p class="prompt">Everyone votes in secret. Who should be ejected?</p>`, alive.filter(j => j !== 0), 1);
+  const yv = vr.ids[0]; votes.push({ voter: 0, target: yv });
+  // simultaneous reveal (rAF-locked, one voter per frame step)
   const shownVotes = {};
-  panel().innerHTML = `<h2>Eject vote</h2><p class="prompt">The bots vote…</p>`;
-  for (const v of votes) { shownVotes[v.voter] = v.target; renderBoard({ votes: shownVotes }); await sleep(dur(450)); }
-  const vr = await askPlayers(`<h2>Your vote</h2><p class="prompt">${pname(x)} voted <b>${pname(actual)}</b> (you predicted ${pname(pr.value)}). Now <b>you</b> vote: who should be ejected?</p>`, alive.filter(j => j !== 0), 1);
-  const yv = vr.ids[0]; votes.push({ voter: 0, target: yv }); shownVotes[0] = yv; renderBoard({ votes: shownVotes });
+  panel().innerHTML = `<h2>Votes revealed</h2><p class="prompt">All votes are turned over…</p>`;
+  renderBoard();
+  const vflips = await scheduleFrames(votes.length, dur(300), i => { shownVotes[votes[i].voter] = votes[i].target; renderBoard({ votes: shownVotes }); });
+  logRow({ event: 'vote_reveal', detail: votes.map(v => pname(v.voter) + '>' + pname(v.target)).join(' '), onset_intended: vflips.map(f => r3(f.intended)).join('|'), onset_actual: vflips.map(f => r3(f.actual)).join('|') });
+  const predLine = `${pname(x)} voted <b>${pname(actual)}</b> — you predicted ${pname(pr.value)} ${pr.value === actual ? '✓' : '✗'}.`;
   for (const v of votes) {
     const isYou = v.voter === 0;
     logRow({ event: 'vote', actor: pname(v.voter), target: pname(v.target), response: pname(v.target), truth: v.target === g.mole ? 1 : 0, bot_belief: isYou ? '' : probs[v.voter][v.target],
@@ -878,20 +882,23 @@ async function ejectVote() {
   const max = Math.max(...Object.values(tally)), top = Object.keys(tally).filter(k => tally[k] === max).map(Number);
   const tallyTxt = Object.keys(tally).map(k => `${pname(+k)} ${tally[k]}`).join(' · ');
   if (top.length > 1) {
-    g.ejections.push({ round: g.round, ejected: -1, role: 'none', after: nM });
+    g.ejections.push({ round: g.round, ejected: -1, role: 'none', after: nM, votes: votes.map(v => [v.voter, v.target]) });
     logRow({ event: 'eject', response: 'tie', detail: tallyTxt });
-    renderHistory(); await cont(`<h2>Tie</h2><p class="prompt">Votes: ${tallyTxt}. Nobody is ejected.</p>`);
+    renderHistory(); await cont(`<h2>Tie</h2><p class="prompt">${predLine}<br>Votes: ${tallyTxt}. Nobody is ejected.</p>`);
     await peekProbe();
     return;
   }
   const ej = top[0], role = ej === g.mole ? 'mole' : 'agent';
-  g.ejections.push({ round: g.round, ejected: ej, role, after: nM }); g.alive[ej] = false;
+  g.ejections.push({ round: g.round, ejected: ej, role, after: nM, votes: votes.map(v => [v.voter, v.target]) }); g.alive[ej] = false;
   logRow({ event: 'eject', target: pname(ej), response: role, truth: role === 'mole' ? 1 : 0, detail: tallyTxt });
   renderBoard({ votes: shownVotes }); renderHistory();
-  if (role === 'mole') { finishGame(ej === 0 ? 'agents' : 'agents', ej === 0 ? 'you_ejected' : 'mole_ejected'); return; }
-  if (ej === 0) { finishGame('none', 'you_ejected'); return; }
+  if (role === 'mole' || ej === 0) {
+    await cont(`<h2>${ej === 0 ? 'You are' : pname(ej) + ' is'} ejected</h2><p class="prompt">${predLine}<br>Votes: ${tallyTxt}.<br>${ej === 0 ? 'You were' : pname(ej) + ' was'} ${role === 'mole' ? 'the <b>Mole</b>' : 'an <b>agent</b>'}.</p>`);
+    if (role === 'mole') finishGame('agents', ej === 0 ? 'you_ejected' : 'mole_ejected'); else finishGame('none', 'you_ejected');
+    return;
+  }
   smcEject(g, ej);
-  await cont(`<h2>${pname(ej)} is ejected</h2><p class="prompt">Votes: ${tallyTxt}.<br>${pname(ej)} was an <b>agent</b>. The Mole is still among you.</p>`);
+  await cont(`<h2>${pname(ej)} is ejected</h2><p class="prompt">${predLine}<br>Votes: ${tallyTxt}.<br>${pname(ej)} was an <b>agent</b>. The Mole is still among you.</p>`);
   await peekProbe();
 }
 
@@ -905,9 +912,10 @@ async function runSession() {
   logRow({ event: 'session_start', detail: 'roles ' + roles.join(',') });
   await instructions('agent');
   const plan = [];
-  if (S.practice) { plan.push({ practice: true, role: 'agent' }); if (roles.includes('mole')) plan.push({ practice: true, role: 'mole' }); }
+  // practice the role(s) actually used in the test games, in the order they first appear
+  if (S.practice) [...new Set(roles)].forEach(r => plan.push({ practice: true, role: r }));
   roles.forEach((r, i) => plan.push({ practice: false, role: r, idx: i + 1 }));
-  let moleIntroShown = false, lastRole = 'agent';
+  let moleIntroShown = false, lastRole = plan[0].role;
   for (let pi = 0; pi < plan.length && !SESSION.ended; pi++) {
     const p = plan[pi];
     if (p.role === 'mole' && !moleIntroShown) { await instructions('mole'); moleIntroShown = true; }

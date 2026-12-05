@@ -109,9 +109,11 @@ A two-player social-deduction game: you and a bot partner (Agent R). It opens on
   - When you're loyal, R is the Mole with probability *prior* (default 0.5), so about half of loyal games have **no Mole**.
   - When you're the Mole, R is loyal.
 - **Checkpoints:** every *K* rounds and after the last one. Either agent may audit, which reveals the other's role and ends the game.
-- **Scoring:**
-  - Loyal: + stake per success, +catch for catching a Mole, −wrong for auditing a loyal partner.
-  - Mole: + stake per failure, −caught if caught, +survive for surviving.
+- **Winning:** every game has a winner and a loser whenever there's a Mole.
+  - **A Mole game** (you're the Mole, or R is): the **Mole wins** if failed operations add up to at least the **target** (default 6★) by the end **and** it's never caught. Otherwise the **loyal side wins**, by catching the Mole with an audit or by holding failures under the target. Accidents count toward the total too.
+  - **Auditing a loyal partner loses.** A Mole auditing loyal R loses. In a Mole game, a loyal player who audits wrongly can't happen, because R is the Mole.
+  - **No-Mole games** (you and R both loyal): you **win together** if the operation ends with no wrongful audit, and **lose together** if either of you audits the other.
+- **Data:** `game_end` rows give `response` = win/lose and `truth` = winner (loyal / mole / team / nobody). Every row carries `failed_stars` and `result`.
 
 ### Bot partners (setting *Partner reasoning*)
 - **Naive:** a Mole sabotages at fixed per-stake rates (s1–s3). A loyal R assumes the same of you and audits above the *audit line*.
@@ -130,13 +132,12 @@ All beliefs are exact (enumeration over the chips each side can't see).
 | `partner_susp` | (If R is loyal) how suspicious is R of you? — **1st order** | `fair` (averaged over R's chips you can't see); `own_view` = your own knowledge of your role (egocentric lure); actual in `partner_susp_actual` |
 | `partner_heat` (loyal) | If R is the Mole, how suspicious does R think you are of it? — **2nd order** | `fair`; `own_view` = your own suspicion of R (lure); actual in `partner_heat_actual` |
 | `audit_pred` | How likely is R to audit you at this checkpoint? — **3rd order** with a wary R | `fair`; `truth` = whether R audited |
-| `audit`, `chip` (decisions) | your audit choice; your chip as Mole | `opt_value`, `opt_best`, `opt_grade` (expected-value comparison from your information) |
+| `audit`, `chip` (decisions) | your audit choice; your chip as Mole | `opt_value`, `opt_best`, `opt_grade`: approximate chance of winning for each option, from your information |
 
 Every row also has `your_chip`, `partner_chip`, `outcome`, `stake`, `score`, all settings, `rt_ms`, `input`, and `onset_intended`/`onset_actual`. The outcome reveal is rAF-locked. Pause, restart, tab-hidden auto-pause, End, per-game CSVs, `_ALL.csv` and the localStorage backup work as in Inside Job.
 
-### Balance (simulated, default settings)
-- **Near-optimal loyal player:** catches 87% of Mole partners and wrongly audits in about 6% of games. A player who never audits catches none.
-- **As the Mole:**
-  - Reckless (always sabotages stakes ≥ 2): caught every time.
-  - Random: caught 84% of the time.
-  - Well-timed (expected-value-optimal): survives every time, and scores about 5× the reckless strategy.
+### Balance (simulated, default settings, target 6★)
+- **As the Mole vs. a wary R:** well-timed play wins about 50%, random play 8%, reckless play 0%.
+- **As loyal with a Mole partner:** good auditing wins 90–98%, never auditing 20%.
+- **Overall, as loyal** (with about half the games having no Mole): good play wins about 90%, with wrongful audits in about 4–5% of games each way.
+- **Tuning:** the target is the main balance lever. Each step of 1★ moves a good Mole's win rate by about 30 points (5★ about 83%, 6★ about 50%, 7★ about 23%).

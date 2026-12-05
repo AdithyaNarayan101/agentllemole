@@ -85,5 +85,6 @@ R can't see your misfires, so after one of them R's view of you, and (if R is a 
 4. **Partner-reasoning condition:** naive vs. disciplined, as a within-person manipulation.
 
 ### Known limitations
-- A perfectly timed Mole is never caught by the default wary partner, because it keeps R's suspicion below the line.
+- Win/lose rules: the Mole needs the target in failed stars and must survive; a wrongful audit loses (for both agents in a no-Mole game). A good human Mole wins about half the time at the default 6★.
+- The bot Mole is beatable by a near-optimal Agent (wins 90%+). Real participants will be well below that; if they still win too often, raise the bot Mole's nerve or lower the target.
 - The strategic Mole's heat assumes a naive loyal partner (a level-k truncation).

@@ -407,14 +407,15 @@ function guard(p) {
 function newAbortCtl() { let rej; const promise = new Promise((_, r) => rej = r); promise.catch(() => { }); abortCtl = { promise, reject: rej }; }
 const sleep = ms => guard(new Promise(r => setTimeout(r, ms)));
 const nextFrame = () => new Promise(r => requestAnimationFrame(t => r(t)));
-async function shown() { const intended = performance.now(); const t = await nextFrame(); return { intended, actual: t }; }
+async function shown() { const intended = performance.now(); await nextFrame(); return { intended, actual: performance.now() }; }
 // rAF-locked scheduled changes: fn(i) executed on the first frame at/after t0+i*gap
 function scheduleFrames(n, gap, fn) {
   return guard(new Promise(res => {
     const t0 = performance.now() + 60, log = []; let i = 0;
     const tick = t => {
       if (!inRound && currentPhase === 'round') return;
-      while (i < n && t >= t0 + i * gap) { fn(i); log.push({ intended: t0 + i * gap, actual: t }); i++; }
+      const now = performance.now();
+      while (i < n && now >= t0 + i * gap) { fn(i); log.push({ intended: t0 + i * gap, actual: now }); i++; }
       if (i < n) requestAnimationFrame(tick); else res(log);
     };
     requestAnimationFrame(tick);
@@ -655,7 +656,7 @@ function landingScreen() {
       <button class="hqopt" id="quickBtn"><span class="tag">STANDARD</span><span class="h">Standard mission</span><span class="d">${S.nPlayers} agents · ${S.nGames} games · eject vote every ${PRESET_STANDARD.ejectEvery} rounds · no peeks</span><span class="go">Begin briefing →${isTouch ? '' : '<kbd>Enter</kbd>'}</span></button>
       <button class="hqopt alt" id="customBtn"><span class="tag">CLEARANCE REQUIRED</span><span class="h">Custom mission</span><span class="d">Set players, fail and accident rates, peeks, roles, questions…</span><span class="go">Open mission file →</span></button>
     </div>
-    <div class="hqfoot">CLASSIFIED · Data stays on this device · Nothing is uploaded</div>
+    <div class="hqfoot"><a href="double-agent.html" style="color:#8a94a1">Two-agent operation: Double Agent →</a> &nbsp;·&nbsp; CLASSIFIED · Nothing is uploaded</div>
   </div>`;
   const pidIn = $('#l_pid'); pidIn.value = S.pid || '';
   const quick = () => { S = { ...DEFAULTS, ...PRESET_STANDARD, pid: pidIn.value.trim() }; PRESET = 'standard'; launch(); };

@@ -57,3 +57,33 @@ Each team pick, Mole chip and vote is graded against the best choice given the p
 - `ideal_full` is a Monte Carlo approximation (3000 particles). The trial-level `ideal_full` and `ideal_public` are exact when no bot actions are informative.
 - Belief questions are scored against the fair answer, so a Mole bot's deliberate fails and any bot's unseen accidents don't count against the participant. Questions about the Mole bot are still flagged with `x_is_mole`.
 - In Mole games the fair answer ignores bot actions as evidence about bots' accidents (a small effect).
+
+## Double Agent
+
+### Question
+Does social-deduction skill include *higher-order* belief tracking, and is there a depth limit? The design separates three orders with exact benchmarks:
+- **1st order:** R's suspicion of you.
+- **2nd order:** what R thinks your suspicion of R is.
+- **3rd order:** predicting a wary R's audits, which depend on what R thinks you know about its suspicion.
+
+### Key manipulation: your accidents
+R can't see your misfires, so after one of them R's view of you, and (if R is a Mole) R's view of your view, come apart from what you know. The egocentric lure at each order is your own knowledge:
+- **1st order:** your role.
+- **2nd order:** your own suspicion of R.
+
+### Predictions
+- **Weights:** answers follow the fair answer (weight > 0) but also the lure (weight > 0). The egocentric weight grows with order, so it's larger for `partner_heat` than for `partner_susp`.
+- **Sabotage predictions:** if people use 2nd-order reasoning, `sab_pred` answers against disciplined Moles drop after rounds where R would think you're suspicious, even if you aren't.
+- **Audit predictions:** `audit_pred` accuracy against wary partners is the 3rd-order measure. Compare it with naive partners as the control condition, where 1st order is enough.
+- **Experts vs. novices:** social-deduction experts differ more at 2nd and 3rd order than at 1st.
+- **Decisions:** as the Mole, chip-choice quality (`opt_grade`) correlates with 2nd-order accuracy.
+
+### Analysis plan
+1. **Per-order regressions** of each answer on `fair` + `own_view`, with participant random slopes.
+2. **Depth classification** from the pattern across orders: accurate at 1st, 1st+2nd, or all three.
+3. **Decision quality:** compared between depth groups.
+4. **Partner-reasoning condition:** naive vs. disciplined, as a within-person manipulation.
+
+### Known limitations
+- A perfectly timed Mole is never caught by the default wary partner, because it keeps R's suspicion below the line.
+- The strategic Mole's heat assumes a naive loyal partner (a level-k truncation).

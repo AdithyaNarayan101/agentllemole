@@ -5,7 +5,9 @@ Small browser experiments for cognitive science, hosted on GitHub Pages. Each ta
 ```
 index.html            landing page (one card per task)
 tasks/inside-job.html Inside Job — Agents & the Mole (theory of mind in social deduction)
-tests/sim.py          headless simulated participant (Playwright)
+tasks/double-agent.html Double Agent — two-agent trust/suspicion game (1st–3rd order ToM)
+tests/sim.py          headless simulated participant for Inside Job (Playwright)
+tests/sim_da.py       headless simulated participant for Double Agent
 NOTES.md              hypotheses, predictions, analysis plan
 ```
 
@@ -93,3 +95,48 @@ Main columns: `event, actor, target, about, response, truth, correct, bot_belief
 
 ### Testing
 `python3 tests/sim.py <outdir> desktop|phone|landscape '{"nGames":4}'` runs a simulated participant through the whole task in headless Chrome. It saves screenshots, the CSVs and a JSON summary. The simulated participant answers belief questions from 0.6·bot belief + 0.4·own belief. In ranking format, a 12-game run gives a regression weight of 0.66 on the bot's ranking vs. 0.26 on its own (430 ranked items), and τ 0.83 with the bot vs. 0.43 with its own view.
+
+---
+
+## Double Agent
+
+A two-player social-deduction game: you and a bot partner (Agent R). It opens on the same agency-style landing page, with a Standard and a Custom operation; `?mode=standard|custom` links straight to either.
+
+### Rules
+- **Each round:** the operation has a stake of 1–3 ★, and each agent secretly plays a chip. If either chip fails, the operation fails, and only success or failure is shown. You see your own chip.
+- **Loyal agents** always support, but a chip misfires at the *accident rate*. **A Mole** chooses.
+- **Roles:**
+  - When you're loyal, R is the Mole with probability *prior* (default 0.5), so about half of loyal games have **no Mole**.
+  - When you're the Mole, R is loyal.
+- **Checkpoints:** every *K* rounds and after the last one. Either agent may audit, which reveals the other's role and ends the game.
+- **Scoring:**
+  - Loyal: + stake per success, +catch for catching a Mole, −wrong for auditing a loyal partner.
+  - Mole: + stake per failure, −caught if caught, +survive for surviving.
+
+### Bot partners (setting *Partner reasoning*)
+- **Naive:** a Mole sabotages at fixed per-stake rates (s1–s3). A loyal R assumes the same of you and audits above the *audit line*.
+- **Disciplined (default):**
+  - **Mole R:** sabotages only if a failure would keep your expected (naive) suspicion of it below line − margin; otherwise it lies low. To predict it you need **2nd-order** reasoning.
+  - **Margins (nerve):** each Mole R gets a margin drawn per game from a list (default −0.1, 0.1, 0.3; bold to cautious). It's hidden and recorded as `partner_nerve`. Everyone reasons over the mix, so failures stay informative.
+  - **Loyal R is wary:** it judges you allowing for a disciplined Mole of any nerve, or a reckless one. To predict its audits you need **3rd-order** reasoning ("R thinks I know it suspects me").
+
+All beliefs are exact (enumeration over the chips each side can't see).
+
+### Questions (each can be switched off)
+| Event | Question | Scored against |
+|---|---|---|
+| `sab_pred` (loyal) | If R is the Mole, how likely is it to sabotage this operation? | `fair` = expected sabotage probability over R's possible histories and nerve |
+| `susp_partner` (loyal) | How likely is R to be the Mole? | `ideal` (exact posterior) |
+| `partner_susp` | (If R is loyal) how suspicious is R of you? — **1st order** | `fair` (averaged over R's chips you can't see); `own_view` = your own knowledge of your role (egocentric lure); actual in `partner_susp_actual` |
+| `partner_heat` (loyal) | If R is the Mole, how suspicious does R think you are of it? — **2nd order** | `fair`; `own_view` = your own suspicion of R (lure); actual in `partner_heat_actual` |
+| `audit_pred` | How likely is R to audit you at this checkpoint? — **3rd order** with a wary R | `fair`; `truth` = whether R audited |
+| `audit`, `chip` (decisions) | your audit choice; your chip as Mole | `opt_value`, `opt_best`, `opt_grade` (expected-value comparison from your information) |
+
+Every row also has `your_chip`, `partner_chip`, `outcome`, `stake`, `score`, all settings, `rt_ms`, `input`, and `onset_intended`/`onset_actual`. The outcome reveal is rAF-locked. Pause, restart, tab-hidden auto-pause, End, per-game CSVs, `_ALL.csv` and the localStorage backup work as in Inside Job.
+
+### Balance (simulated, default settings)
+- **Near-optimal loyal player:** catches 87% of Mole partners and wrongly audits in about 6% of games. A player who never audits catches none.
+- **As the Mole:**
+  - Reckless (always sabotages stakes ≥ 2): caught every time.
+  - Random: caught 84% of the time.
+  - Well-timed (expected-value-optimal): survives every time, and scores about 5× the reckless strategy.

@@ -85,6 +85,7 @@ R can't see your misfires, so after one of them R's view of you, and (if R is a 
 4. **Partner-reasoning condition:** naive vs. disciplined, as a within-person manipulation.
 
 ### Known limitations
-- Win/lose rules: the Mole needs the target in failed stars and must survive; a wrongful audit loses (for both agents in a no-Mole game). A good human Mole wins about half the time at the default 6★.
+- Win/lose rules: a single showdown when failures reach the target (default 5★). The Mole must reach the target and survive the showdown; a wrongful audit loses (for both agents in a no-Mole game). A full-depth Mole wins about half the time.
+- Depth is treated as a capacity: a deeper player can also use any simpler model. When the partner is beyond a player's depth, the player falls back on the best simpler strategy, so win rates never decrease with depth. Simulated step pattern, disciplined partners: Mole 0% / 16% / 16% / 51% for depths 0–3; loyal 69% / 69% / 92% / 92%. Naive partners: Mole 0% / 65% / 67% / 67%; loyal about 99% throughout.
 - The bot Mole is beatable by a near-optimal Agent (wins 90%+). Real participants will be well below that; if they still win too often, raise the bot Mole's nerve or lower the target.
 - The strategic Mole's heat assumes a naive loyal partner (a level-k truncation).

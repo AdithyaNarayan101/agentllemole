@@ -182,7 +182,9 @@ body.hq #app{max-width:760px}
 /* =====================================================================
    Double Agent — a two-player social-deduction task (you + one bot partner).
    Each round both secretly play a chip; only the operation's success/failure is shown.
-   Either of you may be the Mole. At checkpoints either may audit the other.
+   Either of you may be the Mole. When failed operations reach the Mole's target there is a
+   single SHOWDOWN: both decide at once whether to audit the other. No dead rounds: the game
+   ends at the showdown, or when the rounds run out (the Mole fell short).
    Bots are exact Bayesian reasoners at a chosen depth:
      naive     : Mole sabotages at fixed rates per stake; loyal partner assumes the same.
      strategic : Mole lies low when it expects your suspicion of it to cross the audit line
@@ -199,10 +201,10 @@ const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 if (isTouch) document.documentElement.classList.add('touch');
 
 const DEFAULTS = {
-  pid: '', nGames: 6, rounds: 9, checkEvery: 1, predictEvery: 3, stakesOn: true, accident: 0.10, s1: 0.3, s2: 0.6, s3: 0.9,
-  threshold: 0.8, margins: '-0.1, 0.1, 0.3', prior: 0.5, depth: 'strategic', roleMode: 'alternate',
+  pid: '', nGames: 6, rounds: 9, predictEvery: 3, stakesOn: true, accident: 0.10, s1: 0.3, s2: 0.6, s3: 0.9,
+  threshold: 0.5, margins: '-0.15, 0, 0.15', prior: 0.5, depth: 'strategic', roleMode: 'alternate',
   probeSusp: true, probeTheirs: true, probeHeat: true, probePredict: true, answerScale: 'ten', practice: true, feedback: false,
-  target: 6, seed: ''
+  target: 5, seed: ''
 };
 const PRESET_STANDARD = {};      // the Standard mission = the defaults above
 let S = { ...DEFAULTS }, PRESET = 'custom';
@@ -216,7 +218,6 @@ let rng = makeRng(1);
 const clampP = p => Math.min(1 - 1e-6, Math.max(1e-6, +p));
 const E = () => clampP(S.accident);
 const sOf = k => clampP([0, S.s1, S.s2, S.s3][k]);
-const isCheckpoint = (t, T) => t % S.checkEvery === 0 || t === T;
 // heat: from the Mole's own view, the expected (naive) suspicion its loyal partner has of it.
 // rs: [{k, F, m}] (m = Mole's chip). The partner's chip is unknown to the Mole only when F=1 and m=1.
 function heatFromMoleView(rs, prior = S.prior) {
@@ -245,9 +246,9 @@ function stratFailProb(past, k, margin) {
   const h = heatFromMoleView(past.concat([{ k, F: 1, m: 1 }]));
   return h < S.threshold - margin ? sOf(k) : E();
 }
-function failProb(model, past, k, margin) { return model === 'naive' || margin === 'reckless' ? sOf(k) : stratFailProb(past, k, margin); }
+function failProb(model, past, k, margin) { return model === 'flat' ? clampP((S.s1 + S.s2 + S.s3) / 3) : model === 'naive' || margin === 'reckless' ? sOf(k) : stratFailProb(past, k, margin); }
 // a wary partner judging YOU allows for every kind of Mole, reckless included (a human might play any way)
-const typesOf = (model, aboutHuman = false) => model === 'naive' ? [null] : aboutHuman ? MARGINS.concat(['reckless']) : MARGINS;
+const typesOf = (model, aboutHuman = false) => model !== 'strategic' ? [null] : aboutHuman ? MARGINS.concat(['reckless']) : MARGINS;
 // observer `obs` ('y' you | 'z' partner) infers whether the OTHER side is the Mole.
 // The other's chip is unknown to obs only when F=1 and obs's own chip failed. Exact enumeration.
 function enumOther(rounds, obs) {
@@ -315,25 +316,21 @@ function reachProb(need, left, f) {
   return d.get(need) || 0;
 }
 // Decisions are graded by (approximate) chance of winning, from what you knew at the time
-function evalAudit(g, did) {
-  const left = g.T - g.t, final = left === 0;
+function evalAudit(g, did) {   // only ever asked at the showdown
   if (g.role === 'mole') return { kind: 'Audit', chose: did ? 'audit' : 'no audit', bestChoice: 'no audit', grade: did ? 'poor' : 'best', value: did ? 0 : 1, best: 1, text: did ? 'auditing your loyal partner loses the game' : 'correct: your partner is loyal' };
-  const p = idealSusp(g), e = E();
-  const fMole = 1 - (1 - (S.s1 + S.s2 + S.s3) / 6) * (1 - e) * (1 - e);   // rough per-round failure rate with a Mole partner
-  const shortfall = final ? (g.fs >= S.target ? 0 : 1) : 1 - reachProb(S.target - g.fs, left, fMole);
-  // waiting keeps the option to audit later with more information (approximated: you'd still catch it with prob ≈ p)
-  const pAudit = p, pWait = (1 - p) + p * (final ? shortfall : shortfall + (1 - shortfall) * p), diff = pAudit - pWait;
+  const p = idealSusp(g), pAudit = p, pWait = 1 - p, diff = pAudit - pWait;
   const best = diff > 0, gap = Math.abs(diff), right = !!did === best || gap < 0.03;
   return { kind: 'Audit', chose: did ? 'audit' : 'no audit', bestChoice: best ? 'audit' : 'no audit', grade: right ? 'best' : gap < 0.15 ? 'ok' : 'poor', value: did ? pAudit : pWait, best: Math.max(pAudit, pWait),
-    text: `chance R is the Mole ${pct(p)}; win chance if you audit ${pct(pAudit)}, if you wait about ${pct(pWait)}`, truth: g.partnerMole ? 'R was the Mole' : 'R was loyal' };
+    text: `chance R is the Mole ${pct(p)}: auditing wins ${pct(pAudit)}, not auditing wins ${pct(pWait)}`, truth: g.partnerMole ? 'R was the Mole' : 'R was loyal' };
 }
 function evalChip(g, k, choice) {
   const left = g.T - g.t, fFut = 0.4;
   const pf = catchProbAfter(g, k, 1), pp = catchProbAfter(g, k, 0);
+  // you win only by reaching the target AND surviving the showdown; R's suspicion after this round is the proxy for the showdown
   const winF = (1 - pf) * reachProb(S.target - g.fs - k, left, fFut), winP = (1 - pp) * reachProb(S.target - g.fs, left, fFut);
   const best = winF >= winP ? 1 : 0, gap = Math.abs(winF - winP), right = choice === best || gap < 0.03;
   return { kind: 'Chip', chose: choice ? 'fail' : 'pass', bestChoice: best ? 'fail' : 'pass', grade: right ? 'best' : gap < 0.15 ? 'ok' : 'poor', value: choice ? winF : winP, best: Math.max(winF, winP),
-    text: `win chance if you sabotage about ${pct(winF)} (R over the audit line: ${pct(pf)}); if you support about ${pct(winP)}`, truth: '' };
+    text: `win chance if you sabotage about ${pct(winF)} (R over the showdown line: ${pct(pf)}); if you support about ${pct(winP)}`, truth: '' };
 }
 // probability the (loyal) partner's suspicion is over the audit line after this round, given your chip v
 function catchProbAfter(g, k, v) {
@@ -354,7 +351,7 @@ let G = null, paused = false, inRound = false, abortCtl = null, roundAttempt = 0
 const COLS = ['participant', 'session_id', 'task_version', 'preset', 'row', 'timestamp', 'is_practice', 'game', 'role', 'partner_type', 'round', 'attempt', 'aborted', 'event', 'stake',
   'response', 'response_scale', 'truth', 'fair', 'own_view', 'ideal', 'correct', 'opt_value', 'opt_best', 'opt_grade', 'your_chip', 'partner_chip', 'outcome', 'partner_susp_actual', 'partner_heat_actual',
   'ideal_susp', 'failed_stars', 'result', 'rt_ms', 'input', 'onset_intended', 'onset_actual', 'response_t', 'probe_id', 'detail',
-  'n_games', 'rounds', 'check_every', 'predict_every', 'stakes_on', 'accident_rate', 's1', 's2', 's3', 'threshold', 'margins', 'partner_nerve', 'prior', 'depth', 'role_mode',
+  'n_games', 'rounds', 'predict_every', 'stakes_on', 'accident_rate', 's1', 's2', 's3', 'threshold', 'margins', 'partner_nerve', 'prior', 'depth', 'role_mode',
   'probe_susp', 'probe_theirs', 'probe_heat', 'probe_predict', 'answer_scale', 'practice_on', 'feedback_on', 'target', 'seed', 'user_agent', 'viewport'];
 const r3 = v => (v == null || v === '' || Number.isNaN(v)) ? '' : (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 function logRow(o) {
@@ -362,7 +359,7 @@ function logRow(o) {
   const row = {
     participant: S.pid, session_id: SESSION.id, task_version: VERSION, preset: PRESET, row: SESSION.rows.length + 1, timestamp: new Date().toISOString(),
     is_practice: g.isPractice ? 1 : 0, game: g.idx ?? '', role: g.role ?? '', partner_type: g.role ? (g.partnerMole ? 'mole' : 'loyal') : '', round: g.t ?? '', attempt: roundAttempt, aborted: 0, failed_stars: g.fs ?? '', result: g.result ?? '',
-    n_games: S.nGames, rounds: S.rounds, check_every: S.checkEvery, predict_every: S.predictEvery, stakes_on: S.stakesOn ? 1 : 0, accident_rate: S.accident, s1: S.s1, s2: S.s2, s3: S.s3, threshold: S.threshold, margins: String(S.margins), partner_nerve: g.partnerMole && S.depth !== 'naive' ? g.nerve : '', prior: S.prior,
+    n_games: S.nGames, rounds: S.rounds, predict_every: S.predictEvery, stakes_on: S.stakesOn ? 1 : 0, accident_rate: S.accident, s1: S.s1, s2: S.s2, s3: S.s3, threshold: S.threshold, margins: String(S.margins), partner_nerve: g.partnerMole && S.depth !== 'naive' ? g.nerve : '', prior: S.prior,
     depth: S.depth, role_mode: S.roleMode, probe_susp: +S.probeSusp, probe_theirs: +S.probeTheirs, probe_heat: +S.probeHeat, probe_predict: +S.probePredict, answer_scale: S.answerScale, practice_on: +S.practice, feedback_on: +S.feedback,
     target: S.target, seed: S.seed, user_agent: navigator.userAgent, viewport: innerWidth + 'x' + innerHeight, _inRound: inRound
   };
@@ -497,10 +494,10 @@ function landingScreen() {
     <div class="shades" aria-hidden="true"><svg viewBox="0 0 220 70" width="200"><path d="M6 14 H214" stroke="#d9dde3" stroke-width="5" stroke-linecap="round"/><path d="M14 14 h82 c0 30 -10 44 -42 44 c-30 0 -40 -16 -40 -44z" fill="#0b0d10" stroke="#d9dde3" stroke-width="4"/><path d="M124 14 h82 c0 28 -10 44 -40 44 c-32 0 -42 -14 -42 -44z" fill="#0b0d10" stroke="#d9dde3" stroke-width="4"/><path d="M96 18 q14 -8 28 0" fill="none" stroke="#d9dde3" stroke-width="4"/></svg></div>
     <h1 class="hqtitle">DOUBLE AGENT</h1>
     <div class="hqsub">Two agents. One of you <b>might</b> be the Mole.</div>
-    <p class="hqbrief">You and Agent R run operations together. Each of you secretly plays a chip; only success or failure is ever shown. Chips misfire by accident sometimes. At checkpoints either of you can <i>audit</i> the other — but accusing a loyal partner is costly.</p>
+    <p class="hqbrief">You and Agent R run operations together. Each of you secretly plays a chip; only success or failure is ever shown. Chips misfire by accident sometimes. When failures reach the Mole's target there's a showdown: each of you may <i>audit</i> the other — but accusing a loyal partner loses.</p>
     <label class="hqid">AGENT ID <input type="text" id="l_pid" placeholder="e.g. P001" autocomplete="off"></label>
     <div class="hqopts">
-      <button class="hqopt" id="quickBtn"><span class="tag">STANDARD</span><span class="h">Standard operation</span><span class="d">${S.nGames} games · ${S.rounds} rounds · audits ${S.checkEvery === 1 ? 'every round' : 'every ' + S.checkEvery + ' rounds'} · Mole needs ${S.target}★</span><span class="go">Begin briefing →${isTouch ? '' : '<kbd>Enter</kbd>'}</span></button>
+      <button class="hqopt" id="quickBtn"><span class="tag">STANDARD</span><span class="h">Standard operation</span><span class="d">${S.nGames} games · ${S.rounds} rounds · showdown at ${S.target}★ failed</span><span class="go">Begin briefing →${isTouch ? '' : '<kbd>Enter</kbd>'}</span></button>
       <button class="hqopt alt" id="customBtn"><span class="tag">CLEARANCE REQUIRED</span><span class="h">Custom operation</span><span class="d">Set rounds, stakes, accident and sabotage rates, partner reasoning, payoffs, questions…</span><span class="go">Open mission file →</span></button>
     </div>
     <div class="hqfoot"><a href="inside-job.html" style="color:#8a94a1">Inside Job (team game) →</a> &nbsp;·&nbsp; CLASSIFIED · Nothing is uploaded</div></div>`;
@@ -525,11 +522,10 @@ function setupScreen() {
     <label class="f">Partner reasoning<select id="s_depth"><option value="strategic">Disciplined (Moles lie low when suspected; loyal partners know it)</option><option value="naive">Naive (fixed sabotage rates)</option></select></label>
     ${num('nGames', 'Games (blocks)', '', 1, 30, 1)}
     ${num('rounds', 'Rounds per game (trials)', '', 3, 20, 1)}
-    ${num('checkEvery', 'Audit opportunity every … rounds', '1 = after every round; one also comes after the last round', 1, 10, 1)}
-    ${num('predictEvery', 'Ask "will R audit you?" every … rounds', 'when predictions are on', 1, 10, 1)}
+    ${num('predictEvery', 'Ask "if the showdown came now, would R audit you?" every … rounds', 'when predictions are on', 1, 10, 1)}
     ${num('prior', 'Chance your partner is the Mole', 'when you are loyal; also the partner\'s prior about you', 0.05, 0.95, 0.05)}
     ${num('accident', 'Accident rate', 'a chip misfires', 0, 0.5, 0.05)}
-    ${num('threshold', 'Audit line', 'loyal partners audit above this suspicion', 0.5, 0.99, 0.05)}
+    ${num('threshold', 'Showdown audit line', 'a loyal R audits at the showdown if its suspicion of you is above this (0.5 = more likely than not)', 0.3, 0.95, 0.05)}
     ${num('s1', 'Mole sabotage rate, stake 1', '', 0, 1, 0.05)}
     ${num('s2', 'Mole sabotage rate, stake 2', '', 0, 1, 0.05)}
     ${num('s3', 'Mole sabotage rate, stake 3', '', 0, 1, 0.05)}
@@ -553,8 +549,8 @@ function setupScreen() {
 }
 function launch() {
   const cl = (v, a, b) => Math.max(a, Math.min(b, +v));
-  S.target = cl(S.target | 0, 1, 60); S.nGames = cl(S.nGames | 0, 1, 30); S.rounds = cl(S.rounds | 0, 3, 20); S.checkEvery = cl(S.checkEvery | 0, 1, 10); S.predictEvery = cl(S.predictEvery | 0, 1, 10); S.prior = cl(S.prior, 0.05, 0.95);
-  S.accident = cl(S.accident, 0, 0.5); S.threshold = cl(S.threshold, 0.5, 0.99); ['s1', 's2', 's3'].forEach(k => S[k] = cl(S[k], 0, 1)); parseMargins(); S.margins = MARGINS.join(', ');
+  S.target = cl(S.target | 0, 1, 60); S.nGames = cl(S.nGames | 0, 1, 30); S.rounds = cl(S.rounds | 0, 3, 20); S.predictEvery = cl(S.predictEvery | 0, 1, 10); S.prior = cl(S.prior, 0.05, 0.95);
+  S.accident = cl(S.accident, 0, 0.5); S.threshold = cl(S.threshold, 0.3, 0.95); ['s1', 's2', 's3'].forEach(k => S[k] = cl(S[k], 0, 1)); parseMargins(); S.margins = MARGINS.join(', ');
   if (S.seed === '') S.seed = String(Math.floor(Math.random() * 1e9));
   let h = 2166136261; for (const ch of String(S.seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } rng = makeRng(h);
   SESSION.id = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-') + '-' + Math.floor(Math.random() * 1e4);
@@ -566,12 +562,12 @@ async function instructions(role, general = true) {
   currentPhase = 'instructions'; $('#top').classList.add('hidden'); scr.innerHTML = `<div class="card ins" id="panel"></div>`;
   const e = Math.round(S.accident * 100), th = Math.round(S.threshold * 100);
   const intel = S.depth === 'naive' ? `<p><b>Intel:</b> Moles in this operation are reckless: they sabotage whenever the stakes tempt them (about ${Math.round(S.s1 * 100)}% / ${Math.round(S.s2 * 100)}% / ${Math.round(S.s3 * 100)}% of the time on 1 / 2 / 3-star operations).</p>`
-    : `<p><b>Intel:</b> Moles in this operation are <b>disciplined</b>. A Mole sabotages big operations — but only when it thinks its partner's suspicion of it will stay below the audit line. Otherwise it lies low and plays clean. Moles differ in nerve: some cut it fine, some are cautious. <b>Everyone knows this</b>, including your partner.</p>`;
-  const general1 = `<h2>Double Agent</h2><p>You and <b>Agent R</b> run ${S.rounds} operations. Each has a stake of ${S.stakesOn ? '1–3' : '2'} ★. Each of you secretly plays a chip. If either chip fails, the operation fails — and only the result is shown, not whose chip failed. You see your own chip.</p><p>Loyal agents always support, but a chip <b>misfires by accident ${e}%</b> of the time. ${S.checkEvery === 1 ? 'After every round' : `At checkpoints (every ${S.checkEvery} rounds and at the end)`} either agent may <b>audit</b> the other, which reveals their role and ends the game.</p>`;
+    : `<p><b>Intel:</b> Moles in this operation are <b>disciplined</b>. A Mole sabotages big operations — but only when it thinks its partner's suspicion of it will stay below the showdown line. Otherwise it lies low and plays clean. Moles differ in nerve: some cut it fine, some are cautious. <b>Everyone knows this</b>, including your partner.</p>`;
+  const general1 = `<h2>Double Agent</h2><p>You and <b>Agent R</b> run ${S.rounds} operations. Each has a stake of ${S.stakesOn ? '1–3' : '2'} ★. Each of you secretly plays a chip. If either chip fails, the operation fails — and only the result is shown, not whose chip failed. You see your own chip.</p><p>Loyal agents always support, but a chip <b>misfires by accident ${e}%</b> of the time. When failed operations reach <b>${S.target}★</b> there is a <b>showdown</b>: each agent may <b>audit</b> the other, which reveals their role.</p>`;
   const pages = role === 'mole' ? [ ...(general ? [general1] : []),
-    `<h2>This game, you are the Mole</h2><p>Agent R is loyal and doesn't know your role. <b>You win</b> if failed operations add up to at least <b>${S.target}★</b> by the end <b>and</b> R never catches you. Otherwise R wins.</p>
+    `<h2>This game, you are the Mole</h2><p>Agent R is loyal and doesn't know your role. When failed operations reach <b>${S.target}★</b>, the showdown begins. <b>You win</b> if R doesn't audit you there. If the ${S.rounds} rounds run out first, R wins.</p>
      <p>When you play your chip, you choose: <span class="mychip p">✓</span> support or <span class="mychip f">✗</span> sabotage.</p>
-     <p>Agent R audits you if its suspicion of you is above <b>${th}%</b> — then you lose. Auditing R yourself also loses (R is loyal).</p>
+     <p>At the showdown, Agent R audits you if its suspicion of you is above <b>${th}%</b> — then you lose. (As the Mole you don't audit: your partner is loyal.)</p>
      <p>Agent R can't see your chip — and you can't see its: its chip misfires ${e}% of the time too.</p>`
   ] : [
     `<h2>Double Agent</h2><p>You and <b>Agent R</b> run ${S.rounds} operations. Each operation has a stake of ${S.stakesOn ? '1–3' : '2'} ★.</p>
@@ -579,10 +575,10 @@ async function instructions(role, general = true) {
      <p>Loyal agents always support, but a chip <b>misfires by accident ${e}%</b> of the time.</p>`,
     `<h2>The Mole</h2><p>There's a ${Math.round(S.prior * 100)}% chance that Agent R is secretly the Mole. A Mole wants operations to fail.</p>${intel}
      <p>Agent R doesn't know your role either — to R, <b>you</b> might be the Mole.</p>`,
-    `<h2>Audits</h2><p>${S.checkEvery === 1 ? 'After every round' : `Every ${S.checkEvery} rounds (and at the end)`}, either of you may <b>audit</b> the other, which reveals their role and ends the game.</p>
-     <p><b>Winning:</b></p><ul><li><b>If R is the Mole:</b> you win by auditing it, or if failed operations stay below <b>${S.target}★</b> by the end. The Mole wins if it reaches ${S.target}★ without being caught.</li>
-     <li><b>If R is loyal:</b> you both win if the operation ends with no wrongful audit. If either of you audits the other, you both lose.</li></ul>
-     <p>A loyal Agent R audits you if its suspicion of you is above <b>${th}%</b>. So watch how things look <i>from R's side</i>: R can't see your accidents.</p>
+    `<h2>The showdown</h2><p>The moment failed operations reach <b>${S.target}★</b>, the game stops for a <b>showdown</b>: you and R each decide, at the same time, whether to <b>audit</b> the other.</p>
+     <p><b>Winning:</b></p><ul><li><b>If R is the Mole:</b> you win if you audit it at the showdown, or if the ${S.rounds} rounds run out before failures reach ${S.target}★. Otherwise the Mole wins.</li>
+     <li><b>If R is loyal:</b> you both win — unless either of you audits the other at the showdown. Then you both lose.</li></ul>
+     <p>At the showdown a loyal Agent R audits you if its suspicion of you is above <b>${th}%</b>. So watch how things look <i>from R's side</i>: R can't see your accidents.</p>
      <p class="small muted">Failed stars are shown at the top of the screen.</p>`
   ];
   for (let i = 0; i < pages.length; i++) {
@@ -695,21 +691,33 @@ async function playRound() {
     if (showFb()) await showFeedback(`Given what you could know, a Mole R would think your suspicion of it is about <b>${fmtB(fair)}</b> (your actual: ${fmtB(st.yourSusp != null ? st.yourSusp : yourIdeal)}).${Math.abs(fair - yourIdeal) > 0.15 ? '<br><span class="small">R doesn\'t know about your misfires, so it may think you blame it for failures you know were yours.</span>' : ''}`, Math.abs(r.value - fair) < 0.15);
   }
   // 5. checkpoint
-  if (isCheckpoint(t, g.T)) await checkpoint();
-  if (!g.over && t >= g.T) finishGame('completed');
+  if (g.fs >= S.target) { await showdown(); return; }
+  if (S.probePredict && t % S.predictEvery === 0 && t < g.T) {
+    // hypothetical: "if the showdown came now" (3rd-order prediction while there is still something to gain)
+    const fair = fairAuditProb(g), pid = ++probeCounter, would = !g.partnerMole && partnerSusp(g) > S.threshold; DA.debug.prompt = { type: 'audit_pred', fair };
+    const r = await askBelief(`<h2>If the showdown came now…</h2><p class="prompt">…how likely would Agent R be to <b>audit you</b>?</p>`, 'Chance R would audit you');
+    logRow({ event: 'audit_pred', response_scale: r.scale ?? '', probe_id: pid, response: r.value, fair, truth: would ? 1 : 0, correct: 1 - Math.abs(r.value - fair), detail: 'hypothetical', rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+    if (showFb()) await showFeedback(`Given what you could know, the chance R would audit you now is about <b>${fmtB(fair)}</b>.`, Math.abs(r.value - fair) < 0.15);
+  }
+  if (!g.over && t >= g.T) { finishGame('completed'); await cont(`<h2>Out of rounds</h2><p class="prompt">All ${g.T} operations are done and failures stayed below ${S.target}★ — no showdown.</p>`); }
 }
-async function checkpoint() {
+async function showdown() {
   const g = G, t = g.t;
   const botAudits = !g.partnerMole && partnerSusp(g) > S.threshold;
-  if (S.probePredict && (t % S.predictEvery === 0 || t === g.T)) {
+  logRow({ event: 'showdown', detail: `failed ${g.fs}/${S.target} at round ${t}` });
+  await cont(`<h2>⚠ Showdown</h2><p class="prompt">Failed operations have reached <b>${g.fs}★</b> (target ${S.target}★). ${g.role === 'mole' ? 'Agent R now decides whether to audit you.' : 'You and Agent R now each decide, at the same time, whether to audit the other.'}</p>`);
+  if (S.probePredict) {
     const fair = fairAuditProb(g), pid = ++probeCounter; DA.debug.prompt = { type: 'audit_pred', fair };
-    const r = await askBelief(`<h2>Audit check</h2><p class="prompt">How likely is Agent R to <b>audit you</b> right now?</p>`, 'Chance R audits you');
-    logRow({ event: 'audit_pred', response_scale: r.scale ?? '', probe_id: pid, response: r.value, fair, truth: botAudits ? 1 : 0, correct: 1 - Math.abs(r.value - fair), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+    const r = await askBelief(`<h2>Showdown</h2><p class="prompt">How likely is Agent R to <b>audit you</b> now?</p>`, 'Chance R audits you');
+    logRow({ event: 'audit_pred', response_scale: r.scale ?? '', probe_id: pid, response: r.value, fair, truth: botAudits ? 1 : 0, correct: 1 - Math.abs(r.value - fair), detail: 'showdown', rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
   }
+  let r = { value: 0, rt: '', input: '', onset: { intended: '', actual: '' }, t: '' };
+  if (g.role === 'loyal') {
   DA.debug.prompt = { type: 'audit', p: idealSusp(g), role: g.role };
-  const r = await askButtons(`<h2>Audit check</h2><p class="prompt">Do you want to <b>audit</b> Agent R? Auditing reveals R's role and ends the game.</p>`, [{ label: 'No audit', key: 'n', value: 0, cls: '' }, { label: 'Audit R', key: 'a', value: 1, cls: 'fail' }]);
+  r = await askButtons(`<h2>Showdown</h2><p class="prompt">Do you <b>audit</b> Agent R?</p>`, [{ label: 'No audit', key: 'n', value: 0, cls: '' }, { label: 'Audit R', key: 'a', value: 1, cls: 'fail' }]);
   const ev = evalAudit(g, r.value); g.analysis.decisions.push({ round: t, ...ev });
   logRow({ event: 'audit', response: r.value ? 'audit' : 'no', truth: g.partnerMole ? 1 : 0, ideal: g.role === 'loyal' ? idealSusp(g) : 0, opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, detail: ev.text, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+  } else { panel().innerHTML = `<h2>Showdown</h2><p class="prompt">Agent R is deciding whether to audit you…</p>`; await sleep(dur(1200)); }
   logRow({ event: 'bot_audit', response: botAudits ? 'audit' : 'no', partner_susp_actual: !g.partnerMole ? partnerSusp(g) : '' });
   const msgs = [];
   if (r.value) {
@@ -722,8 +730,9 @@ async function checkpoint() {
     else { msgs.push(`R audited you — but you're loyal. R was wrong.`); g.rounds[g.rounds.length - 1].note = (g.rounds[g.rounds.length - 1].note || '') + ' R wrongly audited you'; if (!g.over) finishGame('partner_wrong_audit'); }
   }
   updateTop(); renderLog();
-  if (!msgs.length) msgs.push(g.t >= g.T ? 'No audits.' : 'No audits. The operation continues.');
-  await cont(`<h2>Audit result</h2><p class="prompt">${msgs.join('<br>')}</p>`);
+  if (!msgs.length) msgs.push('Nobody audits.');
+  if (!g.over) finishGame('completed');
+  await cont(`<h2>Showdown result</h2><p class="prompt">${msgs.join('<br>')}</p>`);
 }
 // Exactly one side wins whenever there is a Mole; two loyal agents win or lose together.
 function finishGame(outcome) {
@@ -762,7 +771,7 @@ async function roleSwitch(role) {
   await cont(`<h2>Next game: you are ${role === 'mole' ? '<span class="rolecard role-mole">the Mole</span>' : '<span class="rolecard role-agent">Loyal</span>'}</h2><p>${role === 'mole' ? `Agent R is loyal. Reach ${S.target}★ of failed operations without being caught.` : `Agent R might be the Mole (${Math.round(S.prior * 100)}%). Keep failures under ${S.target}★ or catch the Mole — but a wrong audit loses for both of you.`}</p>`, 'Start game');
 }
 const OUT = { caught_partner: 'You caught the Mole.', wrong_audit: 'You audited a loyal partner.', you_caught: 'R caught you.', partner_wrong_audit: 'R wrongly audited you, a loyal agent.',
-  mole_target: 'The Mole reached its target and was never caught.', mole_short: 'The Mole fell short of its target.', team_complete: 'The operation finished with no wrongful audits.' };
+  mole_target: 'The Mole reached its target and survived the showdown.', mole_short: 'The rounds ran out before the Mole reached its target.', team_complete: 'No wrongful audits.' };
 const WHO = { loyal: 'The loyal side wins.', mole: 'The Mole wins.', team: 'Both loyal agents win.', nobody: 'Both agents lose (a loyal agent was wrongly accused).' };
 async function gameEnd(g, last) {
   logRow({ event: 'game_end', response: g.result, truth: g.winner, detail: `${g.outcome}; partner ${g.partnerMole ? 'mole' : 'loyal'}; failed stars ${g.fs}/${S.target}` });
@@ -781,7 +790,7 @@ function probLine(xs, series, title, thr) {
   const X = i => L + (xs.length > 1 ? i / (xs.length - 1) : 0.5) * w, Y = v => T + (1 - v) * h;
   let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
   [0, .25, .5, .75, 1].forEach(v => s += `<line x1="${L}" y1="${Y(v)}" x2="${L + w}" y2="${Y(v)}" stroke="#eef0f3"/><text x="${L - 5}" y="${Y(v) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${v * 100}</text>`);
-  if (thr != null) s += `<line x1="${L}" y1="${Y(thr)}" x2="${L + w}" y2="${Y(thr)}" stroke="#d64545" stroke-dasharray="3 3"/><text x="${L + w - 2}" y="${Y(thr) - 3}" font-size="9" text-anchor="end" fill="#d64545">audit line</text>`;
+  if (thr != null) s += `<line x1="${L}" y1="${Y(thr)}" x2="${L + w}" y2="${Y(thr)}" stroke="#d64545" stroke-dasharray="3 3"/><text x="${L + w - 2}" y="${Y(thr) - 3}" font-size="9" text-anchor="end" fill="#d64545">showdown line</text>`;
   xs.forEach((x, i) => s += `<text x="${X(i)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${x}</text>`);
   series.forEach(sr => { let d = '', pen = false; sr.vals.forEach((v, i) => { if (v == null || !Number.isFinite(v)) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; });
     s += `<path d="${d}" fill="none" stroke="${sr.color}" stroke-width="2.5" ${sr.dash ? 'stroke-dasharray="5 4"' : ''}/>`; sr.vals.forEach((v, i) => { if (v != null && Number.isFinite(v)) s += `<circle cx="${X(i)}" cy="${Y(v)}" r="3.2" fill="${sr.color}"/>`; }); });

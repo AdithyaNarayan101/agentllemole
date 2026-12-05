@@ -108,12 +108,13 @@ A two-player social-deduction game: you and a bot partner (Agent R). It opens on
 - **Roles:**
   - When you're loyal, R is the Mole with probability *prior* (default 0.5), so about half of loyal games have **no Mole**.
   - When you're the Mole, R is loyal.
-- **Audits:** after every round by default (*Audit opportunity every … rounds* = 1), and always after the last round. Either agent may audit, which reveals the other's role and ends the game.
-- **Winning:** every game has a winner and a loser whenever there's a Mole.
-  - **A Mole game** (you're the Mole, or R is): the **Mole wins** if failed operations add up to at least the **target** (default 6★) by the end **and** it's never caught. Otherwise the **loyal side wins**, by catching the Mole with an audit or by holding failures under the target. Accidents count toward the total too.
-  - **Auditing a loyal partner loses.** A Mole auditing loyal R loses. In a Mole game, a loyal player who audits wrongly can't happen, because R is the Mole.
-  - **No-Mole games** (you and R both loyal): you **win together** if the operation ends with no wrongful audit, and **lose together** if either of you audits the other.
-- **Data:** `game_end` rows give `response` = win/lose and `truth` = winner (loyal / mole / team / nobody). Every row carries `failed_stars` and `result`.
+- **The showdown:** the moment failed operations reach the Mole's **target** (default **5★**), the game stops for a single showdown. A loyal player decides whether to audit R. A loyal R audits you if its suspicion of you is above the **showdown line** (default 50%, the win-maximising rule). As the Mole you don't audit, because your partner is always loyal.
+- **Winning:** exactly one side wins whenever there's a Mole.
+  - **R is the Mole:** you win if you audit it at the showdown, or if the rounds run out before failures reach the target. Otherwise the Mole wins.
+  - **You're the Mole:** you win if failures reach the target and R doesn't audit you at the showdown. If R audits you, or the rounds run out first, R wins.
+  - **Both loyal:** you win together unless either of you audits at the showdown.
+- **No dead rounds or dead decisions:** the game ends at the showdown or when the rounds run out. There are no mid-game audits, because with a showdown coming they could never change the result.
+- **Data:** `game_end` rows give `response` = win/lose and `truth` = winner (loyal / mole / team / nobody). Every row carries `failed_stars` and `result`. A `showdown` row marks when it happened.
 
 ### Bot partners (setting *Partner reasoning*)
 - **Naive:** a Mole sabotages at fixed per-stake rates (s1–s3). A loyal R assumes the same of you and audits above the *audit line*.
@@ -133,13 +134,12 @@ Answers use a **1–10 scale** of round buttons by default (keys 1–9, 0 = 10).
 | `susp_partner` (loyal) | How likely is R to be the Mole? | `ideal` (exact posterior) |
 | `partner_susp` | (If R is loyal) how suspicious is R of you? — **1st order** | `fair` (averaged over R's chips you can't see); `own_view` = your own knowledge of your role (egocentric lure); actual in `partner_susp_actual` |
 | `partner_heat` (loyal) | If R is the Mole, how suspicious does R think you are of it? — **2nd order** | `fair`; `own_view` = your own suspicion of R (lure); actual in `partner_heat_actual` |
-| `audit_pred` | How likely is R to audit you right now? — **3rd order** with a wary R. Asked every *predictEvery* rounds (default 3) | `fair`; `truth` = whether R audited |
-| `audit`, `chip` (decisions) | your audit choice; your chip as Mole | `opt_value`, `opt_best`, `opt_grade`: approximate chance of winning for each option, from your information |
+| `audit_pred` | At the showdown: how likely is R to audit you? Plus, every *predictEvery* rounds (default 3): if the showdown came now, how likely would R be to audit you? — **3rd order** with a wary R | `fair`; `truth` = whether R audited (or would have) |
+| `audit`, `chip` (decisions) | your showdown audit (loyal only); your chip as Mole | `opt_value`, `opt_best`, `opt_grade`: approximate chance of winning for each option, from your information |
 
 Every row also has `your_chip`, `partner_chip`, `outcome`, `stake`, `score`, all settings, `rt_ms`, `input`, and `onset_intended`/`onset_actual`. The outcome reveal is rAF-locked. Pause, restart, tab-hidden auto-pause, End, per-game CSVs, `_ALL.csv` and the localStorage backup work as in Inside Job.
 
-### Balance (simulated, default settings: target 6★, audits every round)
-- **As the Mole vs. a wary R:** well-timed play wins about 55%, random play 6%, reckless play 0%.
-- **As loyal with a Mole partner:** good auditing wins about 94%, never auditing 16%.
-- **Overall, as loyal** (with about half the games having no Mole): good play wins about 90%, with wrongful audits in about 4–5% of games each way.
-- **Tuning:** the target is the main balance lever. Each step of 1★ moves a good Mole's win rate by about 30 points (5★ about 83%, 6★ about 50%, 7★ about 23%).
+### Balance and depth (simulated, defaults: target 5★, showdown line 50%)
+- **As the Mole vs. a disciplined R:** a full-depth (3rd-order) player wins about 51%, a 1st-order one 16%, reckless play 0%.
+- **As loyal with a Mole R:** a 2nd-order player wins about 92%, a 0th/1st-order one about 69%.
+- **Overall:** win rates rise or stay flat with depth when depth is treated as capacity, and the step falls where the partner's own depth is reached. See NOTES.md.

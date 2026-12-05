@@ -27,6 +27,14 @@ Every player sees the same public events (teams, fail counts, who peeked at whom
 - **H4 (deception transfer):** in Mole games, the people with lower egocentric bias in Agent games fail more selectively (a steeper drop in P(fail) as the suspicion jump grows) and survive longer.
 - **H5 (difficulty):** a lower Mole fail rate and a higher accident rate increase disagreement between players. That makes probes more diagnostic, but lowers first-order accuracy.
 
+### Ranking format (default)
+Suspicion questions are rankings with ties allowed. Agreement is measured with Kendall τ-b against the **fair** ranking (`tau_fair`: the bot's belief given only what the participant could know, averaged over hidden chips and peeks) and against the participant's own ideal ranking (`tau_own`). The bot's actual ranking (`tau_bot`) is a secondary check. Egocentric bias is tested where the two differ (`tau_fair_own < 1`): perspective-takers show `tau_fair > tau_own`. For the regression version, normalise ranks to 0–1 within each question and fit `response ~ fair_rank + own_rank`.
+
+### Game-play quality
+Each team pick, Mole chip and vote is graded against the best choice given the participant's information (`opt_grade`). Predictions:
+- Second-order skill (high `tau_bot`, low `tau_own`) predicts better Mole chip timing and more "best" Mole team picks.
+- First-order skill (`tau_ideal`) predicts better Agent team picks and votes.
+
 ### Analysis plan
 - **Exclusions:** drop rows with `aborted=1` and practice rows (`is_practice=1`). Flag participants with RT < 300 ms on more than 20% of probes.
 - **Belief probes:** mixed model `response ~ bot_belief + own_belief + (1 + bot_belief + own_belief | participant)`. The per-participant random slopes are the individual ToM indices. Secondary analyses add `about_you` and `x_is_mole` interactions, and restrict to probes with |gap| > 0.2.
@@ -47,4 +55,5 @@ Every player sees the same public events (teams, fail counts, who peeked at whom
 ### Known limitations
 - Bots assume a fixed Mole fail rate. They don't learn a human Mole's style.
 - `ideal_full` is a Monte Carlo approximation (3000 particles). The trial-level `ideal_full` and `ideal_public` are exact when no bot actions are informative.
-- Belief probes about the bot Mole ("if X is an agent…") use X's actual knowledge, with its deliberate fails treated as accidents. They're flagged with `x_is_mole`.
+- Belief questions are scored against the fair answer, so a Mole bot's deliberate fails and any bot's unseen accidents don't count against the participant. Questions about the Mole bot are still flagged with `x_is_mole`.
+- In Mole games the fair answer ignores bot actions as evidence about bots' accidents (a small effect).

@@ -3,33 +3,51 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Task games</title>
+<title>Task games — Field Office</title>
 <style>
-:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2230;--muted:#6b7280;--line:#e2e5ea;--accent:#2f6fed}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:860px;margin:0 auto;padding:28px 16px 48px}
-h1{margin:0 0 .3em;font-size:1.7rem}
-.intro{color:var(--muted);max-width:640px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:22px}
-a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;color:inherit;text-decoration:none;transition:box-shadow .15s,border-color .15s}
-a.card:hover{border-color:var(--accent);box-shadow:0 4px 14px #2f6fed1a}
-.card h2{margin:.1em 0 .3em;font-size:1.1rem}
-.card p{margin:0;color:var(--muted);font-size:.92rem}
-.tags{margin-top:10px}.tag{display:inline-block;font-size:.75rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin:2px 4px 0 0;color:var(--muted)}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1d232d 0%,#07080a 60%) fixed,#07080a;color:#e7eaee;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:880px;margin:0 auto;padding:22px 16px 48px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.bar{display:flex;justify-content:space-between;font:600 .72rem ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#7d8794;border-bottom:1px solid #222831;padding-bottom:10px}
+h1{font:900 clamp(2rem,7vw,3rem)/1.05 "Helvetica Neue",Arial,sans-serif;letter-spacing:.22em;margin:34px 0 8px}
+.intro{color:#b5bdc8;max-width:640px;margin:0 0 26px}
+.file{border:1px solid #333b46;border-radius:16px;background:linear-gradient(180deg,#141920,#0c0f13);padding:20px;position:relative;overflow:hidden}
+.file::after{content:"CLASSIFIED";position:absolute;right:18px;top:18px;transform:rotate(7deg);font:800 .72rem ui-monospace,Menlo,monospace;letter-spacing:.3em;color:#ff6b6b;border:2px solid #ff6b6b;border-radius:4px;padding:3px 10px;opacity:.85}
+@media (max-width:560px){.file::after{top:12px;right:10px;font-size:.6rem}.file h2{margin-top:18px}}
+.file h2{margin:0 0 4px;font-size:1.5rem;letter-spacing:.06em}
+.file .sub{font:600 .8rem ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#8e98a5;margin-bottom:10px}
+.file p{color:#c3cad3;margin:0 0 16px;max-width:600px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.opts{grid-template-columns:1fr}}
+a.opt{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#e9ecf0;border:1px solid #39414c;border-radius:12px;padding:16px;background:#0e1217;transition:border-color .15s}
+a.opt:hover{border-color:#d9dde3}
+.opt .tag{align-self:flex-start;font:700 .66rem ui-monospace,Menlo,monospace;letter-spacing:.2em;background:#d9dde3;color:#0b0d10;padding:3px 7px;border-radius:4px}
+.opt.alt .tag{background:transparent;color:#ff6b6b;border:1px solid #ff6b6b}
+.opt b{font-size:1.1rem}
+.opt span.d{font-size:.88rem;color:#9aa4b1}
+.opt span.go{font:700 .82rem ui-monospace,Menlo,monospace;color:#f3f5f8;margin-top:4px}
+.tags{margin-top:14px}.t{display:inline-block;font:600 .7rem ui-monospace,Menlo,monospace;letter-spacing:.08em;border:1px solid #2f3742;border-radius:999px;padding:2px 9px;margin:2px 4px 0 0;color:#8e98a5}
+footer{margin-top:28px;font:600 .66rem ui-monospace,Menlo,monospace;letter-spacing:.22em;color:#59626e;text-align:center}
 </style>
 </head>
 <body>
 <main>
-  <h1>Task games</h1>
-  <p class="intro">Small browser experiments for cognitive science. Each task is a single HTML file that runs offline in the browser, on desktop or phone. Data stays on the device and is saved as CSV downloads. Nothing is uploaded.</p>
-  <div class="cards">
-    <a class="card" href="tasks/inside-job.html">
-      <h2>Inside Job</h2>
-      <p>A talk-free hidden-role game (Agents vs. a Mole). The bots reason exactly from what they each know, so you can score how well a player tracks what <i>others</i> believe: perspective-taking, egocentric bias, and inferring hidden knowledge from actions.</p>
-      <div class="tags"><span class="tag">theory of mind</span><span class="tag">social deduction</span><span class="tag">deception</span></div>
-    </a>
-  </div>
+  <div class="bar"><span>FIELD OFFICE · TASK GAMES</span><span>CLEARANCE: PARTICIPANT</span></div>
+  <h1>TASK GAMES</h1>
+  <p class="intro">Small browser experiments for cognitive science. Each runs in the browser on desktop or phone. Data stays on the device and is saved as CSV downloads. Nothing is uploaded.</p>
+
+  <section class="file">
+    <h2>INSIDE JOB</h2>
+    <div class="sub">AGENTS &amp; THE MOLE · THEORY OF MIND</div>
+    <p>There is a Mole in the agency. Run missions with bot agents and work out not just who the Mole is, but what each agent <i>believes</i> and why they act as they do.</p>
+    <div class="opts">
+      <a class="opt" href="tasks/inside-job.html?mode=standard"><span class="tag">STANDARD</span><b>Standard mission</b><span class="d">Default settings: 5 agents, 4 games, eject vote every 2 rounds, no peeks.</span><span class="go">Begin →</span></a>
+      <a class="opt alt" href="tasks/inside-job.html?mode=custom"><span class="tag">CLEARANCE REQUIRED</span><b>Custom mission</b><span class="d">Choose players, fail and accident rates, peeks, roles and question format.</span><span class="go">Open mission file →</span></a>
+    </div>
+    <div class="tags"><span class="t">social deduction</span><span class="t">perspective-taking</span><span class="t">deception</span></div>
+  </section>
+  <footer>THIS PAGE WILL NOT SELF-DESTRUCT</footer>
 </main>
 </body>
 </html>

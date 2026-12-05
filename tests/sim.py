@@ -9,10 +9,12 @@ SET = json.loads(sys.argv[3]) if len(sys.argv) > 3 else {}
 PAUSE_AT = SET.pop('_pause_at', None)       # (game_round) e.g. 2 -> pause during round 2 of first test game
 HIDE_AT = SET.pop('_hide_at', None)
 SHOTS = SET.pop('_shots', True)
+STANDARD = SET.pop('_standard', False)
 os.makedirs(OUT, exist_ok=True)
-URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/inside-job.html')) + '?fast=1&debug=1'
+URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/inside-job.html')) + '?fast=1&debug=1&mode=custom'
 random.seed(7)
 W_BOT, W_OWN = 0.6, 0.4
+KEYP = float(os.environ.get('KEYP', '0.3'))
 clamp = lambda v: max(0, min(100, int(round(v))))
 
 def run():
@@ -30,16 +32,19 @@ def run():
         page.on('console', lambda m: errors.append('console:' + m.text) if m.type == 'error' else None)
         dls = []
         page.on('download', lambda d: (d.save_as(os.path.join(OUT, d.suggested_filename)), dls.append(d.suggested_filename)))
-        page.goto(URL)
+        page.goto(URL.replace('&mode=custom', '') if STANDARD else URL)
         touch = MODE != 'desktop'
         def press(sel_or_loc):
             loc = page.locator(sel_or_loc) if isinstance(sel_or_loc, str) else sel_or_loc
             if touch: loc.tap()
             else: loc.click()
         shot = lambda name: SHOTS and page.screenshot(path=os.path.join(OUT, f'{MODE}_{name}.png'), full_page=(name in ('summary','setup')))
-        shot('setup')
-        page.fill('#s_pid', 'SIM01')
-        for k, v in SET.items():
+        if STANDARD:
+            shot('landing'); page.fill('#l_pid', 'SIM01'); press('#quickBtn')
+        else:
+          shot('setup')
+          page.fill('#s_pid', 'SIM01')
+          for k, v in SET.items():
             el = page.locator('#s_' + k)
             if isinstance(v, bool):
                 el.set_checked(v)
@@ -47,7 +52,8 @@ def run():
                 el.select_option(str(v))
             else:
                 el.fill(str(v))
-        press('#startBtn')
+          press('#startBtn')
+        errs_py = []
         shots_taken = set(); paused_done = False; hidden_done = False
         t0 = time.time(); steps = 0
         while time.time() - t0 < 900:
@@ -55,7 +61,7 @@ def run():
             st = page.evaluate("""() => { const s = IJ.state(); const p = document.querySelector('#panel');
                return { phase: s.phase, ended: s.ended, paused: s.paused, inRound: s.inRound, round: s.G ? s.G.round : null, game: s.G ? s.G.idx : null, practice: s.G ? s.G.isPractice : null,
                  role: s.G ? s.G.role : null, prompt: IJ.debug.prompt || null,
-                 html: p ? p.innerText.slice(0, 200) : '', sliders: p ? p.querySelectorAll('input[type=range]').length : 0,
+                 html: p ? p.innerText.slice(0, 200) : '', sliders: p ? p.querySelectorAll('input[type=range]:not([disabled])').length : 0, ranks: p ? [...p.querySelectorAll('.rk')].filter(r => !r.querySelector('.rkb button').disabled).map(r => +r.dataset.id) : [],
                  selectable: [...document.querySelectorAll('#board .tok.selectable')].map(t => +t.dataset.id),
                  buttons: p ? [...p.querySelectorAll('.btnrow button')].map(b => b.innerText) : [] } }""")
             if st['ended']:
@@ -78,7 +84,26 @@ def run():
                 press('#resumeBtn'); time.sleep(0.2); continue
             pr = st['prompt'] or {}
             try:
-                if st['sliders']:
+                if st['ranks']:
+                    t = pr.get('type'); ids = st['ranks']
+                    if t == 'rank':
+                        sc = {i: pr['full'][i] + random.gauss(0, 0.05) for i in ids}
+                    elif t == 'belief_rank':
+                        sc = {i: W_BOT * pr['bot'][i] + W_OWN * pr['own'][i] + random.gauss(0, 0.03) for i in ids}
+                    else:
+                        sc = {i: pr['bot'][i] + random.gauss(0, 0.05) for i in ids}
+                    sc = {i: round(v / 0.05) for i, v in sc.items()}
+                    rk = {i: 1 + sum(1 for j in ids if sc[j] > sc[i]) for i in ids}
+                    for i in ids:
+                        btn = page.locator(f'#panel .rk[data-id="{i}"] .rkb button').nth(rk[i] - 1)
+                        if not touch and random.random() < KEYP:
+                            page.keyboard.press('Y' if i == 0 else chr(64 + i)); page.keyboard.press(str(rk[i]))
+                        else:
+                            press(btn)
+                    IJ_clear(page)
+                    if random.random() < 0.5 and not touch: page.keyboard.press('Enter')
+                    else: press(page.locator('#panel .btnrow button').first)
+                elif st['sliders']:
                     vals = []
                     t = pr.get('type')
                     if t == 'rating':
@@ -142,10 +167,13 @@ def run():
                 else:
                     time.sleep(0.03)
             except Exception as e:
+                errs_py.append(repr(e)[:300])
+                if len(errs_py) in (1, 5, 20): print('SIM EXC', repr(e)[:400], st['ranks'], st['prompt'], page.evaluate("() => (document.querySelector('.rkline')||{}).textContent"), flush=True)
+                if len(errs_py) > 60: break
                 time.sleep(0.05)
         shot('summary')
         rows = page.evaluate("() => IJ.rows.length")
-        summ = page.evaluate("() => IJ.summary ? { reg: IJ.summary.reg, ratCorr: IJ.summary.ratCorr, bpMAE: IJ.summary.bpMAE, bpEgo: IJ.summary.bpEgoMAE, vpAcc: IJ.summary.vpAcc, vpChance: IJ.summary.vpChance, pkAcc: IJ.summary.pkAcc, pkIdeal: IJ.summary.pkIdealAcc, failJump: IJ.summary.failJump, passJump: IJ.summary.passJump, n_bp: IJ.summary.bp.length, n_pk: IJ.summary.pk.length, n_vp: IJ.summary.vp.length, n_sp: IJ.summary.sp.length } : null")
+        summ = page.evaluate("() => IJ.summary ? { regR: IJ.summary.regR, rkTau: IJ.summary.rkTau, rkTop: IJ.summary.rkTop, brTauBot: IJ.summary.brTauBot, brTauOwn: IJ.summary.brTauOwn, divTauBot: IJ.summary.divTauBot, divTauOwn: IJ.summary.divTauOwn, n_brs: IJ.summary.brs.length, srYou: IJ.summary.srYou, reg: IJ.summary.reg, ratCorr: IJ.summary.ratCorr, bpMAE: IJ.summary.bpMAE, bpEgo: IJ.summary.bpEgoMAE, vpAcc: IJ.summary.vpAcc, vpChance: IJ.summary.vpChance, pkAcc: IJ.summary.pkAcc, pkIdeal: IJ.summary.pkIdealAcc, failJump: IJ.summary.failJump, passJump: IJ.summary.passJump, n_bp: IJ.summary.bp.length, n_pk: IJ.summary.pk.length, n_vp: IJ.summary.vp.length, n_sp: IJ.summary.sp.length } : null")
         # layout check: horizontal overflow
         overflow = page.evaluate("() => document.documentElement.scrollWidth > innerWidth + 1")
         time.sleep(1.0)

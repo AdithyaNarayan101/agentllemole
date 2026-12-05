@@ -9,7 +9,13 @@ tests/sim.py          headless simulated participant (Playwright)
 NOTES.md              hypotheses, predictions, analysis plan
 ```
 
-To run a task, open `index.html` or the task file in a browser. Locally, `python3 -m http.server` works too.
+To run a task, open `index.html` or the task file in a browser.
+
+**Inside Job start options.** The task opens on an agency-style landing page with two choices, also available from the cards on `index.html`:
+- **Standard mission:** the default settings, except peek chance 0 and an eject vote every 2 rounds. Enter an Agent ID and go.
+- **Custom mission:** opens the full settings form.
+
+To link straight to one of them, use `tasks/inside-job.html?mode=standard` or `?mode=custom`. Every data row records which was used in the `preset` column (`standard` / `custom`). Locally, `python3 -m http.server` works too.
 
 ---
 
@@ -37,19 +43,41 @@ A talk-free hidden-role game based on The Resistance. You play with 3–7 bots, 
 
 ### What you're asked
 
+With the default **ranking** format, suspicion questions are rankings, and ties are allowed. You tap a rank (1 = most suspicious) for every player, and equal numbers share a place, as in 1: A, 2: B and C, 4: D. Submitted ranks are stored as competition ranks. The setup option *Answer format → percent sliders* switches back to the earlier probability sliders.
+
 | Event | Question | Scored against |
 |---|---|---|
-| `rating` (Agent) | How likely is each player to be the Mole? | `ideal_full` (perfect reasoner using your info + bots' actions); also `ideal_public` |
-| `belief_probe` (Agent) | "If X is an agent, how likely does X think Y is the Mole?" (Y can be you) | `bot_belief` = X's actual belief. `own_belief` = your own ideal belief about Y (egocentric lure). Pairs where these differ are sampled more often |
-| `peek_probe` (Agent) | After a hidden peek on a failed mission: "how likely is it X saw a FAIL?" Asked once X has picked a team or voted, or after 2 rounds | `truth` (actual chip); `ideal_full` |
-| `vote_pred` | "Who will X vote to eject?" | `truth` = X's actual vote; `bot_belief` = model probability of your answer |
-| `susp_probe` (Mole) | "How suspicious is X of you?" | `bot_belief` = X's actual belief that you're the Mole |
-| `chip` (Mole) | Pass or fail | `cf_pass` / `cf_fail`: each bot's suspicion of you after a pass or a fail, given the other chips |
+| `rank` / `rank_summary` (Agent) | Your own ranking of who's the Mole | `ideal_rank`, the ranking of `ideal_full` (a perfect reasoner using your info + bots' actions). `tau_ideal` = Kendall τ-b |
+| `belief_rank` / `belief_rank_summary` (Agent) | "If X is an agent, how would X rank these players?" (includes you) | **`fair_rank`** (primary, see below) vs. `own_rank` (your own view, the egocentric lure): `tau_fair`, `tau_own`, `tau_fair_own`. X's actual ranking is kept as `bot_rank`/`tau_bot`. The question asks about the bot whose fair ranking differs most from yours more often |
+| `susp_rank` / `susp_rank_summary` (Mole) | "How does X rank everyone, including you?" | `fair_rank` (primary), `bot_rank` (actual); the summary row's `response`/`truth` are the rank given to you |
+| `peek_probe` (Agent) | After a hidden peek on a failed mission: "how likely is it X saw a FAIL?" (slider) | `truth` (actual chip); `ideal_full` |
+| `vote_pred` | "Who will X vote to eject?" | `truth` = X's actual vote |
+| `rating`, `belief_probe`, `susp_probe` | Percent-slider versions of the above (percent format only) | as above |
+
+### Fair scoring of "what does X believe?"
+A bot's actual belief depends on things the participant can't see: its own chips (an accident, or a Mole's deliberate fail) and the results of its peeks. So belief questions are scored against the **fair answer** (`fair_belief`, `fair_rank`, `tau_fair`): X's belief *as an agent*, averaged over every hidden history consistent with the participant's information.
+- **Agent games:** the average of X's belief over the particles of the ideal observer in which X is not the Mole. Each particle carries every bot's belief computed from its own sampled chips and peeks, and the bots' actions are used as evidence.
+- **Mole games:** exact enumeration of X's unseen chips (all other players are agents, so other fails are accidents, given the fail counts). Bot actions are not used as evidence here.
+
+X's actual belief stays in `bot_belief`/`bot_rank`. In testing, fair and actual differ by more than 5 points on about 15% of items, mostly when X is the Mole.
+
+### Game-play analysis
+Every decision you make is scored against the best choice **given what you knew at the time**, not with hindsight. The scores are stored in `opt_value`, `opt_best` and `opt_grade` (best / ok / poor), with an explanation in `detail`:
+- **Team pick:**
+  - As an Agent: the chance the Mole is on your team (from `ideal_full`) vs. the lowest achievable.
+  - As the Mole: public suspicion of you if the mission fails, vs. the best team that includes you. Leaving yourself off counts as poor.
+- **Chip (Mole):** fail is best if it wins the game, or if after a fail a majority of honest bots would *not* rank you as their top suspect. Otherwise pass is best (a hide). The other chips are assumed to pass, because you can't see them.
+- **Vote:**
+  - As an Agent: your target's `ideal_full` vs. the top suspect's.
+  - As the Mole: your target's expected bot votes vs. the agent most likely to be ejected.
+- **Each round** a `round_state` row stores the ideal belief of every player (`ideal_all`), the public belief (`pub_all`), and (Mole games) each bot's suspicion of you (`susp_of_you`).
+
+The **game-over screen** shows a "How you played" debrief. It covers whether the right player was voted out, a table of your decisions with verdicts, and suspicion over turns. As an Agent, that's the perfect reasoner's ranking vs. yours each round, plus a plot of where the true Mole was ranked. As the Mole, it's each bot's rank and probability for you each round. The **final summary** adds a "Your play" table (% best / % suboptimal per decision type, Mole caught, Mole wins) and the debrief for every game.
 
 `ideal_full` comes from a sequential Monte Carlo observer (3000 particles). The hidden state is the Mole plus every chip you didn't see, and each particle carries every bot's belief. This lets it read the bots' team picks and votes as evidence about what they privately know.
 
 ### Setup options
-Participant ID, seed (same seed gives the same games), players (4–8), team size, Mole fail rate, accident rate, your role (agent / mole / alternate / random), games (blocks), maximum rounds, fails for the Mole to win, eject-vote interval, peek chance, peek results visible, suspicion-rating frequency, probes per round (0–2), bot β, practice on/off (a short Agent game, plus a Mole game if any test game is Mole), and feedback during test games.
+Participant ID, seed (same seed gives the same games), players (4–8), team size, Mole fail rate, accident rate, your role (agent / mole / alternate / random), games (blocks), maximum rounds, fails for the Mole to win, eject-vote interval, peek chance, peek results visible, suspicion-rating frequency, answer format (ranking / percent), probes per round (0–2), bot β, practice on/off (a short Agent game, plus a Mole game if any test game is Mole), and feedback during test games.
 
 ### Data
 - **Files:** a CSV downloads after every game (`…_game3.csv`, `…_practice-agent.csv`). A combined `…_ALL.csv` downloads at the end or on *End session*, and a localStorage backup is kept (downloadable from the setup screen).
@@ -64,4 +92,4 @@ Main columns: `event, actor, target, about, response, truth, correct, bot_belief
 `?fast=1` shortens all animations (for testing). `?debug=1` exposes the current answer key on `window.IJ.debug`.
 
 ### Testing
-`python3 tests/sim.py <outdir> desktop|phone|landscape '{"nGames":4}'` runs a simulated participant through the whole task in headless Chrome. It saves screenshots, the CSVs and a JSON summary. The simulated participant answers belief probes as 0.6·bot belief + 0.4·own belief, and the summary's regression recovers these weights (about 0.63 / 0.35 over 98 probes).
+`python3 tests/sim.py <outdir> desktop|phone|landscape '{"nGames":4}'` runs a simulated participant through the whole task in headless Chrome. It saves screenshots, the CSVs and a JSON summary. The simulated participant answers belief questions from 0.6·bot belief + 0.4·own belief. In ranking format, a 12-game run gives a regression weight of 0.66 on the bot's ranking vs. 0.26 on its own (430 ranked items), and τ 0.83 with the bot vs. 0.43 with its own view.

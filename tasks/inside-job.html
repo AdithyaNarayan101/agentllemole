@@ -79,6 +79,20 @@ label.tg input{width:22px;height:22px}
 .fb.good{background:#e8f6ee}.fb.bad{background:#fdeeee}
 .rolecard{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:.85rem}
 .role-agent{background:#e7efff;color:#1d4ed8}.role-mole{background:#fde8e8;color:#b91c1c}
+.rk{display:flex;align-items:center;gap:10px;margin:6px 0;padding:4px 6px;border-radius:10px;border:2px solid transparent}
+.rk.active{border-color:#2f6fed55;background:#2f6fed0a}
+.rk .who{display:flex;align-items:center;gap:6px;min-width:64px;font-weight:700}
+.rk .mini{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.85rem;font-weight:800}
+.rkb{display:flex;gap:5px;flex-wrap:wrap}
+.rkb button{min-width:42px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer;color:var(--ink);touch-action:manipulation}
+.rkb button[disabled]{cursor:default;opacity:.75}
+.rkb button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.rkline{margin-top:8px;font-weight:700;font-size:1rem}
+.verdict{font-weight:700;white-space:nowrap}.v-good{color:var(--pass)}.v-ok{color:var(--gold)}.v-bad{color:var(--fail)}
+details.deb{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0;background:#fff}
+details.deb summary{cursor:pointer;font-weight:700}
+.tscroll{overflow-x:auto}
+table.sum td.rs{white-space:nowrap}
 #overlay{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #overlay .card{max-width:420px;width:100%;text-align:center}
 table.sum{border-collapse:collapse;width:100%;font-size:.9rem}
@@ -93,6 +107,34 @@ table.sum th,table.sum td{border-bottom:1px solid var(--line);padding:5px 6px;te
 @media (max-height:500px){#top{position:static}.tok .av{width:36px;height:36px;font-size:1rem}.tok{width:58px;padding:2px}.tok .nm{font-size:.72rem}.chip{width:38px;height:38px;font-size:1.1rem}#chips{min-height:40px;margin:2px 0}
  .card{padding:10px}#panel h2{font-size:1rem;margin-bottom:.2em}.btn{min-height:44px;padding:8px 14px}.sl{margin:2px 0}.sl input[type=range]{height:28px}}
 @media (orientation:landscape) and (min-width:600px){#panel{position:sticky;top:6px}}
+
+/* ---- HQ landing (agency theme) ---- */
+body.hq{background:#07080a;color:#e7eaee}
+body.hq #app{max-width:760px}
+.hqwrap{min-height:calc(100dvh - 24px);display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 6px;
+  background:radial-gradient(ellipse at 50% 0%,#1b2029 0%,#07080a 62%);border-radius:16px}
+.hqtop{width:100%;display:flex;justify-content:space-between;font:600 .72rem/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#7d8794;border-bottom:1px solid #222831;padding:4px 4px 10px}
+.shades{margin:26px 0 6px;filter:drop-shadow(0 6px 18px #0009)}
+.hqtitle{font:900 clamp(2.4rem,9vw,3.8rem)/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.32em;margin:6px 0 4px;padding-left:.32em;color:#f3f5f8}
+.hqsub{font:600 .95rem/1.3 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#aab3bf;margin-bottom:12px}
+.hqsub b{color:#ff5a5a}
+.hqbrief{max-width:520px;color:#c3cad3;font-size:.98rem;margin:4px auto 16px}
+.hqid{font:700 .75rem ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#8a94a1;display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.hqid input{background:#0f1217;border:1px solid #2c333d;color:#f1f3f6;border-radius:8px;padding:8px 10px;font:600 1rem ui-monospace,Menlo,monospace;width:150px;min-height:40px}
+.hqopts{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+@media (max-width:560px){.hqopts{grid-template-columns:1fr}}
+.hqopt{appearance:none;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:18px 18px 16px;border-radius:14px;border:1px solid #39414c;
+  background:linear-gradient(180deg,#151a21,#0d1015);color:#e9ecf0;font:inherit;min-height:150px;transition:border-color .15s,transform .1s;touch-action:manipulation}
+.hqopt:hover,.hqopt.pick{border-color:#c8ced6}.hqopt.pick{box-shadow:0 0 0 3px #c8ced633}.hqopt:active{transform:translateY(1px)}
+.hqopt .tag{font:700 .68rem ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#0b0d10;background:#d9dde3;align-self:flex-start;padding:3px 7px;border-radius:4px}
+.hqopt.alt .tag{background:transparent;color:#ff6b6b;border:1px solid #ff6b6b}
+.hqopt .h{font-size:1.25rem;font-weight:800;letter-spacing:.02em}
+.hqopt .d{font-size:.88rem;color:#9aa4b1;flex:1}
+.hqopt .go{font:700 .85rem ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#f3f5f8}
+.hqopt kbd{background:#1d232c;color:#c3cad3;border-color:#3a424e}
+.hqfoot{margin-top:auto;padding-top:22px;font:600 .68rem ui-monospace,Menlo,monospace;letter-spacing:.22em;color:#59626e}
+.stamp{display:inline-block;font:800 .7rem ui-monospace,Menlo,monospace;letter-spacing:.22em;color:#b91c1c;border:2px solid #b91c1c;border-radius:4px;padding:2px 8px;transform:rotate(-2deg);margin-bottom:6px}
+@media (max-height:500px){.shades{margin:6px 0 0}.shades svg{width:130px}.hqopt{min-height:110px;padding:12px}.hqbrief{margin-bottom:8px}}
 </style>
 </head>
 <body>
@@ -127,12 +169,13 @@ const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 if (isTouch) document.documentElement.classList.add('touch');
 
 const COLORS = ['#374151', '#e76f51', '#2a9d8f', '#8e5cd9', '#e9a23b', '#3a86ff', '#d6457b', '#6a994e'];
+const PRESET_STANDARD = { peekProb: 0, ejectEvery: 2 };   // the 'Standard mission' = defaults + these
 const DEFAULTS = {
   pid: '', nPlayers: 5, moleFail: 0.75, accident: 0.10, leaderPicks: true, roleMode: 'alternate',
   nGames: 4, maxRounds: 8, failsToWin: 3, ejectEvery: 3, peekProb: 0.5, peekVisible: false,
-  ratingMode: 'every', probesPerRound: 1, practice: true, feedback: false, beta: 6, teamSize: 'auto', seed: ''
+  ratingMode: 'every', probesPerRound: 1, answerFormat: 'rank', practice: true, feedback: false, beta: 6, teamSize: 'auto', seed: ''
 };
-let S = { ...DEFAULTS };
+let S = { ...DEFAULTS }, PRESET = 'custom';
 
 /* ---------------- RNG (seedable, snapshot-able) ---------------- */
 function makeRng(seed) {
@@ -324,9 +367,9 @@ function idealChipFail(g, mi, target) {
 const COLS = ['participant', 'session_id', 'task_version', 'row', 'timestamp', 'is_practice', 'game', 'role', 'mole', 'round', 'attempt', 'round_restarts', 'aborted',
   'event', 'actor', 'target', 'about', 'response', 'truth', 'correct', 'bot_belief', 'own_belief', 'pub_belief', 'ideal_public', 'ideal_full', 'gap_bot_own', 'x_is_mole',
   'rt_ms', 'input', 'onset_intended', 'onset_actual', 'response_t', 'leader', 'team', 'chips', 'n_fail', 'fails_total', 'alive', 'peek_peeker', 'peek_target', 'peek_chip', 'peek_visible',
-  'cf_pass', 'cf_fail', 'detail',
+  'cf_pass', 'cf_fail', 'probe_id', 'ideal_rank', 'fair_rank', 'fair_belief', 'bot_rank', 'own_rank', 'tau_ideal', 'tau_fair', 'tau_bot', 'tau_own', 'tau_fair_own', 'tau_bot_own', 'opt_value', 'opt_best', 'opt_grade', 'ideal_all', 'pub_all', 'susp_of_you', 'detail',
   'n_players', 'team_size', 'mole_fail_rate', 'accident_rate', 'leader_picks', 'role_mode', 'n_games', 'max_rounds', 'fails_to_win', 'eject_every', 'peek_prob', 'peek_visible_setting',
-  'rating_mode', 'probes_per_round', 'practice_on', 'feedback_on', 'bot_beta', 'seed', 'user_agent', 'viewport'];
+  'preset', 'rating_mode', 'answer_format', 'probes_per_round', 'practice_on', 'feedback_on', 'bot_beta', 'seed', 'user_agent', 'viewport'];
 const pname = i => i < 0 || i == null ? '' : (i === 0 ? 'You' : String.fromCharCode(64 + i));
 const r3 = v => (v == null || v === '' || Number.isNaN(v)) ? '' : (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 function logRow(o) {
@@ -337,7 +380,7 @@ function logRow(o) {
     alive: g.alive ? aliveIds(g).map(pname).join(' ') : '', fails_total: g.fails ?? '',
     n_players: S.nPlayers, team_size: G ? teamSizeFor(S.nPlayers) : '', mole_fail_rate: S.moleFail, accident_rate: S.accident, leader_picks: S.leaderPicks ? 1 : 0, role_mode: S.roleMode,
     n_games: S.nGames, max_rounds: S.maxRounds, fails_to_win: S.failsToWin, eject_every: S.ejectEvery, peek_prob: S.peekProb, peek_visible_setting: S.peekVisible ? 1 : 0,
-    rating_mode: S.ratingMode, probes_per_round: S.probesPerRound, practice_on: S.practice ? 1 : 0, feedback_on: S.feedback ? 1 : 0, bot_beta: S.beta, seed: S.seed,
+    preset: PRESET, rating_mode: S.ratingMode, answer_format: S.answerFormat, probes_per_round: S.probesPerRound, practice_on: S.practice ? 1 : 0, feedback_on: S.feedback ? 1 : 0, bot_beta: S.beta, seed: S.seed,
     user_agent: navigator.userAgent, viewport: innerWidth + 'x' + innerHeight, _inRound: inRound
   };
   for (const k in o) row[k] = typeof o[k] === 'number' ? r3(o[k]) : o[k];
@@ -502,8 +545,61 @@ async function askSliders(html, items, opts = {}) {
     keyHandler = ev => { if (ev.key === 'Enter' && !ok.disabled) { ev.preventDefault(); finish(ev); } };
   }));
 }
+/* ---------------- Rankings (1 = most suspicious; ties share a rank: 1, 2, 2, 4) ---------------- */
+// competition ranks from scores (higher score = more suspicious = smaller rank)
+function compRank(ids, score, tol = 1e-3) { const r = {}; for (const i of ids) { let c = 0; for (const j of ids) if (score[j] > score[i] + tol) c++; r[i] = 1 + c; } return r; }
+// competition ranks from raw rank choices (smaller = more suspicious)
+function normRank(ids, raw) { const r = {}; for (const i of ids) { let c = 0; for (const j of ids) if (raw[j] < raw[i]) c++; r[i] = 1 + c; } return r; }
+function rankStr(ids, ranks) {
+  const lv = [...new Set(ids.map(i => ranks[i]))].sort((a, b) => a - b);
+  return lv.map(l => ids.filter(i => ranks[i] === l).map(pname).join(' = ')).join(' > ');
+}
+function tauB(ids, r1, r2) {
+  let nc = 0, nd = 0, tx = 0, ty = 0;
+  for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) {
+    const x = Math.sign(r1[ids[a]] - r1[ids[b]]), y = Math.sign(r2[ids[a]] - r2[ids[b]]);
+    if (x === 0 && y === 0) continue; if (x === 0) tx++; else if (y === 0) ty++; else if (x === y) nc++; else nd++;
+  }
+  const d = Math.sqrt((nc + nd + tx) * (nc + nd + ty)); return d > 0 ? (nc - nd) / d : NaN;
+}
+let probeCounter = 0;
+// Ranking prompt: tap a rank number for every player; same number = tie
+async function askRanking(html, ids) {
+  const p = panel(); p.innerHTML = html; const n = ids.length, raw = {}, inputs = {}; let active = 0;
+  p.appendChild(el(`<div class="small muted">1 = most suspicious. Give the same number to players who are equally suspicious.${isTouch ? '' : ' Keys: letter to choose a player, then a number.'}</div>`));
+  const rows = ids.map((id, idx) => {
+    const r = el(`<div class="rk" data-id="${id}"><div class="who"><span class="mini" style="background:${COLORS[id]}">${id === 0 ? '★' : pname(id)}</span>${id === 0 ? 'You' : ''}</div><div class="rkb"></div></div>`);
+    const box = r.querySelector('.rkb');
+    for (let k = 1; k <= n; k++) { const b = el(`<button type="button">${k}</button>`); b.onclick = () => { set(id, k); active = idx; refresh(); }; box.appendChild(b); }
+    p.appendChild(r); return r;
+  });
+  const line = el('<div class="rkline">Ranking: —</div>'); p.appendChild(line);
+  const row = el('<div class="btnrow"></div>'); const ok = el(`<button class="btn primary" disabled>Submit<kbd>Enter</kbd></button>`); row.appendChild(ok); p.appendChild(row);
+  function set(id, k) { raw[id] = k; inputs[id] = lastInput; }
+  function refresh() {
+    rows.forEach((r, idx) => { const id = ids[idx]; r.classList.toggle('active', idx === active && !isTouch); r.querySelectorAll('.rkb button').forEach((b, k) => b.classList.toggle('on', raw[id] === k + 1)); });
+    const done = ids.every(i => raw[i] != null); ok.disabled = !done;
+    line.textContent = 'Ranking: ' + (done ? rankStr(ids, normRank(ids, raw)) : ids.filter(i => raw[i] != null).length + ' of ' + n + ' placed');
+  }
+  refresh();
+  // key handling is attached before the onset frame so no early key press is lost
+  let on = null, resolve; const result = new Promise(r => resolve = r);
+  const finish = ev => { if (ok.disabled || !on) return; keyHandler = null; resolve({ raw: { ...raw }, ranks: normRank(ids, raw), inputs: { ...inputs }, rt: ev.timeStamp - on.actual, input: inputOf(ev), onset: on, t: ev.timeStamp }); };
+  ok.addEventListener('click', finish);
+  {
+    keyHandler = ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); finish(ev); return; }
+      const K = ev.key.toUpperCase(); const id = K === 'Y' ? 0 : (K.length === 1 && K >= 'A' && K <= 'G' ? K.charCodeAt(0) - 64 : -1);
+      if (ids.includes(id)) { ev.preventDefault(); active = ids.indexOf(id); refresh(); return; }
+      const d = +ev.key; if (d >= 1 && d <= n) { ev.preventDefault(); set(ids[active], d); const nx = ids.findIndex(i => raw[i] == null); if (nx >= 0) active = nx; refresh(); }
+    };
+  }
+  on = await shown();
+  return guard(result);
+}
 async function showFeedback(html, good = null) {
   const p = panel(); const fb = el(`<div class="fb ${good === true ? 'good' : good === false ? 'bad' : ''}">${html}</div>`);
+  p.querySelectorAll('input, .rkb button').forEach(e => e.disabled = true);
   p.querySelectorAll('.btnrow').forEach(b => b.remove()); p.appendChild(fb);
   const row = el('<div class="btnrow"></div>'); const b = el('<button class="btn primary">Continue<kbd>Space</kbd></button>'); row.appendChild(b); p.appendChild(row);
   return guard(new Promise(res => { const f = () => { keyHandler = null; res(); }; b.onclick = f; keyHandler = ev => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); f(); } }; }));
@@ -542,13 +638,38 @@ $('#endBtn').onclick = () => {
   $('#yesEnd').onclick = () => { $('#overlay').style.display = 'none'; paused = false; endSession('ended_early'); };
 };
 
+/* ---------------- Landing (HQ) ---------------- */
+function landingScreen() {
+  currentPhase = 'setup'; document.body.classList.add('hq'); $('#top').classList.add('hidden');
+  scr.innerHTML = `
+  <div class="hqwrap">
+    <div class="hqtop"><span>DEPT. OF INTERNAL AFFAIRS</span><span>FILE IJ-${String(Math.floor(Math.random() * 9000) + 1000)}</span></div>
+    <div class="shades" aria-hidden="true">
+      <svg viewBox="0 0 220 70" width="200"><path d="M6 14 H214" stroke="#d9dde3" stroke-width="5" stroke-linecap="round"/><path d="M14 14 h82 c0 30 -10 44 -42 44 c-30 0 -40 -16 -40 -44z" fill="#0b0d10" stroke="#d9dde3" stroke-width="4"/><path d="M124 14 h82 c0 28 -10 44 -40 44 c-32 0 -42 -14 -42 -44z" fill="#0b0d10" stroke="#d9dde3" stroke-width="4"/><path d="M96 18 q14 -8 28 0" fill="none" stroke="#d9dde3" stroke-width="4"/><path d="M30 22 l18 0" stroke="#3a4250" stroke-width="5" stroke-linecap="round"/><path d="M140 22 l18 0" stroke="#3a4250" stroke-width="5" stroke-linecap="round"/></svg>
+    </div>
+    <h1 class="hqtitle">INSIDE JOB</h1>
+    <div class="hqsub">There is a <b>Mole</b> in the agency.</div>
+    <p class="hqbrief">You and your fellow agents run missions. Chips are played face-down. Only the number of failures is ever revealed. Watch what the others do, work out what <i>they</i> know, and find the Mole before the operation is compromised.</p>
+    <label class="hqid">AGENT ID <input type="text" id="l_pid" placeholder="e.g. P001" autocomplete="off"></label>
+    <div class="hqopts">
+      <button class="hqopt" id="quickBtn"><span class="tag">STANDARD</span><span class="h">Standard mission</span><span class="d">${S.nPlayers} agents · ${S.nGames} games · eject vote every ${PRESET_STANDARD.ejectEvery} rounds · no peeks</span><span class="go">Begin briefing →${isTouch ? '' : '<kbd>Enter</kbd>'}</span></button>
+      <button class="hqopt alt" id="customBtn"><span class="tag">CLEARANCE REQUIRED</span><span class="h">Custom mission</span><span class="d">Set players, fail and accident rates, peeks, roles, questions…</span><span class="go">Open mission file →</span></button>
+    </div>
+    <div class="hqfoot">CLASSIFIED · Data stays on this device · Nothing is uploaded</div>
+  </div>`;
+  const pidIn = $('#l_pid'); pidIn.value = S.pid || '';
+  const quick = () => { S = { ...DEFAULTS, ...PRESET_STANDARD, pid: pidIn.value.trim() }; PRESET = 'standard'; launch(); };
+  $('#quickBtn').onclick = quick;
+  $('#customBtn').onclick = () => { S.pid = pidIn.value.trim(); keyHandler = null; setupScreen(); $('#s_pid').value = S.pid; };
+  keyHandler = e => { if (e.key === 'Enter') { e.preventDefault(); quick(); } };
+}
 /* ---------------- Setup screen ---------------- */
 function setupScreen() {
-  currentPhase = 'setup';
+  currentPhase = 'setup'; document.body.classList.remove('hq');
   let bk = null; try { bk = JSON.parse(localStorage.getItem('insidejob_backup') || 'null'); } catch (e) { }
   scr.innerHTML = `
-  <div class="card"><h1>Inside Job <span class="muted" style="font-weight:400">— Agents &amp; the Mole</span></h1>
-  <p class="muted small">A hidden-role deduction game. Experimenter settings below; participants can start with the defaults.</p>
+  <div class="card"><div class="stamp">Custom mission</div><h1>Inside Job <span class="muted" style="font-weight:400">— Agents &amp; the Mole</span></h1>
+  <p class="muted small">Mission parameters (experimenter settings). Defaults are the standard values.</p>
   <div class="grid2">
     <label class="f">Participant ID<input type="text" id="s_pid" placeholder="e.g. P001" autocomplete="off"></label>
     <label class="f">Seed <span class="h">blank = random; same seed = same games</span><input type="text" id="s_seed"></label>
@@ -563,6 +684,7 @@ function setupScreen() {
     <label class="f">Eject vote every … rounds<input type="number" id="s_ejectEvery" min="1" max="10"></label>
     <label class="f">Peek chance per round<input type="number" id="s_peekProb" min="0" max="1" step="0.1"></label>
     <label class="f">Suspicion ratings (as Agent)<select id="s_ratingMode"><option value="every">every round</option><option value="eject">eject rounds only</option><option value="off">off</option></select></label>
+    <label class="f">Answer format for suspicion questions<select id="s_answerFormat"><option value="rank">ranking (ties allowed)</option><option value="percent">percent sliders</option></select></label>
     <label class="f">Belief probes per round<select id="s_probesPerRound"><option>0</option><option>1</option><option>2</option></select></label>
     <label class="f">Bot decision sharpness (β) <span class="h">higher = bots act more strictly on beliefs</span><input type="number" id="s_beta" min="0" max="30" step="1"></label>
     <div>
@@ -572,13 +694,20 @@ function setupScreen() {
       <label class="tg"><input type="checkbox" id="s_feedback"> Feedback during test games</label>
     </div>
   </div>
-  <div class="btnrow"><button class="btn primary" id="startBtn">Start<kbd>Enter</kbd></button></div>
+  <div class="btnrow"><button class="btn" id="backBtn">← Back</button><button class="btn primary" id="startBtn">Start mission<kbd>Enter</kbd></button></div>
   ${bk && bk.rows && bk.rows.length ? `<p class="small muted">A backup from a previous session (${bk.pid || 'anon'}, ${bk.rows.length} rows) is stored in this browser. <button class="btn sm" id="bkBtn">Download backup</button></p>` : ''}
   </div>`;
   for (const k in DEFAULTS) { const i = $('#s_' + k); if (!i) continue; if (i.type === 'checkbox') i.checked = S[k]; else i.value = S[k]; }
   if (bk && $('#bkBtn')) $('#bkBtn').onclick = () => download(`insidejob_backup_${bk.pid || 'anon'}_${bk.id}.csv`, csvOf(bk.rows));
   const go = () => {
     for (const k in DEFAULTS) { const i = $('#s_' + k); if (!i) continue; S[k] = i.type === 'checkbox' ? i.checked : (typeof DEFAULTS[k] === 'number' ? +i.value : i.value); }
+    PRESET = 'custom'; launch();
+  };
+  $('#startBtn').onclick = go;
+  $('#backBtn').onclick = () => { keyHandler = null; landingScreen(); };
+  keyHandler = e => { if (e.key === 'Enter' && !e.target.matches('select')) { e.preventDefault(); go(); } };
+}
+function launch() {
     S.nPlayers = Math.max(4, Math.min(8, S.nPlayers | 0)); S.moleFail = Math.max(0, Math.min(1, S.moleFail)); S.accident = Math.max(0, Math.min(0.5, S.accident));
     S.nGames = Math.max(1, S.nGames | 0); S.maxRounds = Math.max(3, S.maxRounds | 0); S.failsToWin = Math.max(1, S.failsToWin | 0); S.ejectEvery = Math.max(1, S.ejectEvery | 0);
     S.probesPerRound = +S.probesPerRound;
@@ -587,10 +716,7 @@ function setupScreen() {
     rng = makeRng(h); srng = makeRng(h ^ 0x9e3779b9);
     SESSION.id = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-') + '-' + Math.floor(Math.random() * 1e4);
     SESSION.start = performance.now();
-    keyHandler = null; runSession();
-  };
-  $('#startBtn').onclick = go;
-  keyHandler = e => { if (e.key === 'Enter' && !e.target.matches('select')) { e.preventDefault(); go(); } };
+    keyHandler = null; document.body.classList.remove('hq'); runSession();
 }
 
 /* ---------------- Instructions ---------------- */
@@ -604,7 +730,7 @@ async function instructions(kind) {
      <p>When you are on a team, you <b>choose</b> your chip: <b>pass</b> or <b>fail</b>.</p>
      <p>The bots don't know you're the Mole. They reason carefully: they assume the Mole fails about <b>${s}%</b> of the time, that agents fail by accident <b>${e}%</b> of the time, and each bot knows its own chips${S.peekProb > 0 ? ' and anything it has peeked at' : ''}.</p>
      <p><b>Tip:</b> fail when the blame can land on someone else; pass when the others would know it was you.</p>
-     <p>We'll sometimes ask <b>how suspicious a bot is of you</b>.</p>`
+     <p>We'll sometimes ask how a bot <b>ranks everyone, including you</b>, by suspicion.</p>`
   ] : [
     `<h2>Inside Job</h2>${demoTokens([['★', COLORS[0]], ['A', COLORS[1]], ['B', COLORS[2]], ['C', COLORS[3]], ['D', COLORS[4]]].slice(0, S.nPlayers))}
      <p>You and ${S.nPlayers - 1} bots are a team of agents. <b>One of you is secretly the Mole.</b></p>
@@ -619,7 +745,7 @@ async function instructions(kind) {
      <p><b>Agents win</b> by ejecting the Mole, or if fewer than ${S.failsToWin} missions fail in ${S.maxRounds} rounds. <b>The Mole wins</b> at ${S.failsToWin} failed missions.</p>`,
     `<h2>Thinking like the others</h2>
      <p>The bots reason carefully from what <b>they</b> know. Each bot knows its own chips${S.peekProb > 0 ? ' and its own peeks' : ''}, so its suspicions can differ from yours. Leaders pick players they trust; voters pick players they suspect.</p>
-     <p>We'll ask questions like <b>"If C is an agent, how likely does C think B is the Mole?"</b> Answer from <b>C's point of view</b>: C knows C isn't the Mole and knows its own chips, but not yours.</p>
+     <p>${S.answerFormat === 'rank' ? `We'll ask you to <b>rank</b> players by suspicion: your own ranking, and <b>"If C is an agent, how would C rank everyone?"</b> Players can share a rank (e.g. 1: A, 2: B and C, 4: D).` : `We'll ask questions like <b>"If C is an agent, how likely does C think B is the Mole?"</b>`} Answer from <b>C's point of view</b>: C knows C isn't the Mole and knows its own chips, but not yours.</p>
      <p class="muted small">Controls: tap the buttons${isTouch ? '' : ', or use the keys shown'}. Pause any time with ⏸${isTouch ? '' : ' or P'}.</p>`
   ];
   scr.innerHTML = `<div class="card ins" id="panel"></div>`;
@@ -636,7 +762,7 @@ function newGame(idx, isPractice, role) {
   const g = {
     idx, isPractice, role, N, players, mole: role === 'mole' ? 0 : 1 + rint(N - 1), alive: new Array(N).fill(true),
     round: 0, fails: 0, missions: [], ejections: [], leaderSeat: rint(N), maxRounds: isPractice ? Math.min(5, S.maxRounds) : S.maxRounds,
-    pendingPeeks: [], over: false, outcome: null, winner: null, curMission: null, smc: null
+    pendingPeeks: [], over: false, outcome: null, winner: null, curMission: null, smc: null, analysis: { rounds: [], decisions: [] }
   };
   if (role === 'agent') smcInit(g);
   return g;
@@ -695,7 +821,8 @@ async function playRound() {
     if (leader === 0) {
       const r = await askPlayers(`<h2>You're the leader 👑</h2><p class="prompt">Pick <b>${k}</b> players for the mission (you can include yourself).</p>`, alive, k);
       M.team = r.ids;
-      logRow({ event: 'team_pick', actor: 'You', response: M.team.map(pname).join(' '), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, leader: 'You', team: M.team.map(pname).join(' ') });
+      const ev = evalTeam(g, M.team, alive, k); addDecision(g, ev);
+      logRow({ event: 'team_pick', ...evalFields(ev), actor: 'You', response: M.team.map(pname).join(' '), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, leader: 'You', team: M.team.map(pname).join(' ') });
     } else {
       const bel = actingBelief(g, leader, nM, nE);
       M.team = teamPickSample(leader, k, alive, bel);
@@ -729,8 +856,9 @@ async function playRound() {
     const cfP = cf(0), cfF = cf(1);
     IJ.debug.prompt = { type: 'chip', cfP, cfF };
     const r = await askButtons(`<h2>You're on the mission</h2><p class="prompt">You're the Mole. Choose your chip.</p>`, [{ label: '✓ Pass', key: '1', value: 0, cls: 'pass' }, { label: '✗ Fail', key: '2', value: 1, cls: 'fail' }]);
+    const ev = evalChip(g, M, r.value, alive); addDecision(g, ev);
     M.chips[0] = r.value;
-    logRow({ event: 'chip', actor: 'You', response: r.value ? 'fail' : 'pass', detail: 'choice', cf_pass: cfP, cf_fail: cfF, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, team: M.team.map(pname).join(' ') });
+    logRow({ event: 'chip', actor: 'You', response: r.value ? 'fail' : 'pass', ...evalFields(ev), probe_id: 'choice', cf_pass: cfP, cf_fail: cfF, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, team: M.team.map(pname).join(' ') });
   } else {
     panel().innerHTML = `<h2>Mission ${g.round}</h2><p class="prompt">Team ${M.team.map(pname).join(', ')} is playing chips…</p>`;
     await sleep(dur(700));
@@ -783,6 +911,114 @@ async function playRound() {
   if (!g.over && g.round >= g.maxRounds) finishGame('agents', 'rounds_survived');
 }
 
+/* ---------------- Decision evaluation (judged from your information at the time) ---------------- */
+function combos(arr, k) { const out = []; const rec = (i, cur) => { if (cur.length === k) { out.push(cur.slice()); return; } for (let j = i; j < arr.length; j++) { cur.push(arr[j]); rec(j + 1, cur); cur.pop(); } }; rec(0, []); return out; }
+const gradeOf = (v, best, okTol, higherBetter = false) => { const d = higherBetter ? best - v : v - best; return d <= 0.02 ? 'best' : d <= okTol ? 'ok' : 'poor'; };
+function pubAfterFail(g, team) {
+  const ch = new Int8Array(g.N).fill(-1); team.forEach(j => ch[j] = 0);
+  const gg = { ...g, missions: g.missions.concat([{ team, chips: ch, nFail: 1, peek: null }]) };
+  return beliefAt(gg, -1, g.missions.length + 1, g.ejections.length)[0];
+}
+function evalTeam(g, team, alive, k) {
+  const bots = alive.filter(j => j !== 0);
+  if (g.role === 'agent') {
+    const full = idealFull(g), risk = team.filter(j => j !== 0).reduce((a, j) => a + full[j], 0);
+    const sorted = bots.slice().sort((a, b) => full[a] - full[b]), bestTeam = [0].concat(sorted.slice(0, k - 1));
+    const best = bestTeam.filter(j => j !== 0).reduce((a, j) => a + full[j], 0), grade = gradeOf(risk, best, 0.15);
+    return { kind: 'Team pick', value: risk, best, grade, chose: team.map(pname).join(' '), bestChoice: bestTeam.map(pname).join(' '),
+      text: `chance the Mole is on your team ${pct(risk)}; lowest possible ${pct(best)}`, truth: team.includes(g.mole) ? 'Mole was on the team' : 'Mole not on the team' };
+  }
+  // Mole: you need to be on the team; the best team leaves you least suspected (publicly) if it fails
+  const opts = combos(bots, k - 1).map(c => ({ team: [0].concat(c), v: pubAfterFail(g, [0].concat(c)) })).sort((a, b) => a.v - b.v);
+  const best = opts[0];
+  if (!team.includes(0)) return { kind: 'Team pick', value: NaN, best: best.v, grade: 'poor', chose: team.map(pname).join(' '), bestChoice: best.team.map(pname).join(' '), text: "you left yourself off, so you can't sabotage this mission", truth: '' };
+  const v = pubAfterFail(g, team);
+  return { kind: 'Team pick', value: v, best: best.v, grade: gradeOf(v, best.v, 0.1), chose: team.map(pname).join(' '), bestChoice: best.team.map(pname).join(' '),
+    text: `if it fails, public suspicion of you ${pct(v)}; best team ${pct(best.v)}`, truth: '' };
+}
+// Mole chip: judged assuming the other chips pass (you can't see them)
+function evalChip(g, M, choice, alive) {
+  const bots = alive.filter(j => j !== 0), nM = g.missions.length, nE = g.ejections.length;
+  const ch = M.chips.slice(); M.team.forEach(j => ch[j] = 0); ch[0] = 1;
+  const gg = { ...g, missions: g.missions.concat([{ ...M, chips: ch, nFail: 1 }]) };
+  let exposedBy = 0; const after = {};
+  for (const b of bots) { const bb = beliefAt(gg, b, nM + 1, nE); after[b] = bb[0]; let top = true; for (let j = 0; j < g.N; j++) if (j !== 0 && bb[j] > bb[0] + 1e-9) top = false; if (top) exposedBy++; }
+  const exposed = exposedBy > bots.length / 2, wins = g.fails + 1 >= S.failsToWin;
+  const bestC = wins ? 1 : exposed ? 0 : 1;
+  let text, grade;
+  if (choice === 1) { grade = bestC === 1 ? 'best' : 'poor'; text = wins ? 'winning fail' : exposed ? `risky: after a fail, ${exposedBy} of ${bots.length} bots would suspect you most` : `good sabotage: only ${exposedBy} of ${bots.length} bots would suspect you most`; }
+  else { grade = bestC === 0 ? 'best' : wins ? 'poor' : 'ok'; text = wins ? 'missed the winning fail' : exposed ? `good hide: a fail would make ${exposedBy} of ${bots.length} bots suspect you most` : `missed chance: a fail was fairly safe (${exposedBy} of ${bots.length} bots would suspect you most)`; }
+  return { kind: 'Chip', value: choice, best: bestC, grade, chose: choice ? 'fail' : 'pass', bestChoice: bestC ? 'fail' : 'pass', text, truth: '', exposedBy };
+}
+function evalVote(g, target, alive, probs) {
+  if (g.role === 'agent') {
+    const full = idealFull(g), cands = alive.filter(j => j !== 0); const bestT = cands.reduce((a, b) => full[b] > full[a] ? b : a);
+    return { kind: 'Vote', value: full[target], best: full[bestT], grade: gradeOf(full[target], full[bestT], full[bestT] / 2, true), chose: pname(target), bestChoice: pname(bestT),
+      text: `you voted for a ${pct(full[target])} suspect; top suspect ${pname(bestT)} ${pct(full[bestT])}`, truth: target === g.mole ? 'voted for the Mole' : 'not the Mole' };
+  }
+  const ev = {}; alive.forEach(j => ev[j] = 0); for (const b in probs) for (const j in probs[b]) ev[j] += probs[b][j];
+  const cands = alive.filter(j => j !== 0); const bestT = cands.reduce((a, b) => ev[b] > ev[a] ? b : a);
+  return { kind: 'Vote', value: ev[target], best: ev[bestT], grade: gradeOf(ev[target], ev[bestT], ev[bestT] / 2, true), chose: pname(target), bestChoice: pname(bestT),
+    text: `the bots were expected to give ${pname(target)} ${ev[target].toFixed(1)} votes; most for ${pname(bestT)} (${ev[bestT].toFixed(1)})`, truth: '' };
+}
+const evalFields = e => ({ opt_value: e.value, opt_best: e.best, opt_grade: e.grade, detail: e.text + (e.truth ? '; ' + e.truth : '') + `; best=${e.bestChoice}` });
+function addDecision(g, e) { g.analysis.decisions.push({ round: g.round, ...e }); }
+
+/* ---------------- Fair benchmark for "what does X believe?" ----------------
+   X's belief depends on things you can't see (X's own chips, X's peeks). The fair answer is
+   X's belief averaged over every hidden history consistent with YOUR information, assuming X is an agent. */
+function fairBelief(g, x) {
+  return g.role === 'agent' ? fairBeliefAgent(g, x) : fairBeliefMole(g, x);
+}
+// Agent: average X's honest-perspective belief over particles in which X is not the Mole
+function fairBeliefAgent(g, x) {
+  if (!g.smc) return beliefAt(g, x);
+  const w = smcWeights(g), N = g.N, out = new Float64Array(N); let tot = 0;
+  g.smc.parts.forEach((p, i) => { if (p.m === x || !(w[i] > 0)) return; const row = smcRow(g, p, x); for (let h = 0; h < N; h++) out[h] += w[i] * row[h]; tot += w[i]; });
+  if (!(tot > 0)) return beliefAt(g, x);
+  for (let h = 0; h < N; h++) out[h] /= tot; return out;
+}
+// Mole: you know everyone else is an agent, so other fails are accidents. Enumerate X's unseen chips.
+function fairBeliefMole(g, x) {
+  const e = clampP(S.accident), N = g.N;
+  const per = g.missions.map(M => {
+    const rel = [];
+    if (M.chips[x] >= 0) rel.push(x);
+    if (M.peek && M.peek.peeker === x && M.peek.target !== 0 && !rel.includes(M.peek.target)) rel.push(M.peek.target);
+    if (!rel.length) return [{ set: {}, p: 1 }];
+    const unk = M.team.filter(j => j !== 0), need = M.nFail - (M.chips[0] >= 0 ? M.chips[0] : 0), agg = {};
+    for (let mask = 0; mask < (1 << unk.length); mask++) {
+      let f = 0, p = 1; const v = {};
+      unk.forEach((j, i) => { const c = (mask >> i) & 1; v[j] = c; f += c; p *= c ? e : 1 - e; });
+      if (f !== need) continue;
+      const key = rel.map(j => v[j]).join('');
+      agg[key] = agg[key] || { set: Object.fromEntries(rel.map(j => [j, v[j]])), p: 0 }; agg[key].p += p;
+    }
+    const L = Object.values(agg), t = L.reduce((a, o) => a + o.p, 0); L.forEach(o => o.p /= t); return L;
+  });
+  let size = per.reduce((a, L) => a * L.length, 1);
+  const evalCombo = choice => {
+    const ms = g.missions.map((M, mi) => { const st = choice[mi].set; if (!Object.keys(st).length) return M; const ch = M.chips.slice(); for (const j in st) ch[j] = st[j]; return { ...M, chips: ch }; });
+    return beliefAt({ ...g, missions: ms }, x);
+  };
+  const out = new Float64Array(N);
+  if (size <= 4096) {
+    const rec = (mi, choice, p) => {
+      if (mi === per.length) { const b = evalCombo(choice); for (let h = 0; h < N; h++) out[h] += p * b[h]; return; }
+      for (const o of per[mi]) { choice.push(o); rec(mi + 1, choice, p * o.p); choice.pop(); }
+    };
+    rec(0, [], 1);
+  } else {
+    const K = 2000;
+    for (let k = 0; k < K; k++) {
+      const choice = per.map(L => { let r = srng.next(); for (const o of L) { if ((r -= o.p) <= 0) return o; } return L[L.length - 1]; });
+      const b = evalCombo(choice); for (let h = 0; h < N; h++) out[h] += b[h] / K;
+    }
+  }
+  return out;
+}
+const differs = (a, b, ids) => ids.some(i => Math.abs(a[i] - b[i]) > 0.05);
+
 /* ---------------- Probes ---------------- */
 function egoInfo(g) {
   const own = beliefAt(g, 0);                // your own ideal belief from your info (egocentric lure)
@@ -790,41 +1026,90 @@ function egoInfo(g) {
   const pub = beliefAt(g, -1);
   return { own, full, pub };
 }
+const listOf = (ids, v) => ids.map(i => pname(i) + ':' + r3(v[i])).join('|');
 async function probes(ejectRound) {
   const g = G, alive = aliveIds(g), bots = alive.filter(b => b !== 0);
   const { own, full, pub } = egoInfo(g);
   IJ.debug.own = own; IJ.debug.full = full;
-  // a. suspicion ratings (agents only)
-  if (g.role === 'agent' && (S.ratingMode === 'every' || (S.ratingMode === 'eject' && ejectRound))) {
-    const items = bots.map(b => ({ id: b, label: pname(b) }));
-    IJ.debug.prompt = { type: 'rating', ids: bots, own: Array.from(own), full: Array.from(full) };
-    const r = await askSliders(`<h2>Your suspicions</h2><p class="prompt">How likely is each player to be the Mole?</p>`, items);
-    bots.forEach(b => logRow({ event: 'rating', actor: 'You', target: pname(b), response: r.values[b], truth: b === g.mole ? 1 : 0, own_belief: own[b], ideal_public: own[b], ideal_full: full[b], pub_belief: pub[b],
-      rt_ms: r.rt, input: r.inputs[b] || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t }));
-    if (showFb()) await showFeedback(`A perfect reasoner with your information would say: ${bots.map(b => `<b>${pname(b)}</b> ${pct(full[b])}`).join(' · ')}`);
+  const RANK = S.answerFormat === 'rank';
+  // round state for the end-of-game analysis (ideal observer ranking, and how the bots rank you)
+  const st = { round: g.round, ids: bots.slice(), ideal: Array.from(g.role === 'agent' ? full : pub), you: null, botsOnYou: null };
+  if (g.role === 'mole') {
+    st.botsOnYou = {}; st.suspOfYou = {};
+    for (const b of bots) { const bb = beliefAt(g, b), others = alive.filter(j => j !== b); st.botsOnYou[b] = compRank(others, bb)[0]; st.suspOfYou[b] = bb[0]; }
   }
-  // b. belief probes
+  g.analysis.rounds.push(st);
+  logRow({ event: 'round_state', ideal_all: g.role === 'agent' ? listOf(bots, full) : '', pub_all: listOf(alive, pub),
+    susp_of_you: g.role === 'mole' ? bots.map(b => pname(b) + ':' + r3(st.suspOfYou[b])).join('|') : '', detail: g.role === 'mole' ? 'bots rank you: ' + bots.map(b => pname(b) + ':' + st.botsOnYou[b]).join('|') : 'ideal ranking: ' + rankStr(bots, compRank(bots, full)) });
+
+  // a. your own suspicions (agents only)
+  if (g.role === 'agent' && (S.ratingMode === 'every' || (S.ratingMode === 'eject' && ejectRound))) {
+    const idealR = compRank(bots, full), pid = ++probeCounter;
+    IJ.debug.prompt = { type: RANK ? 'rank' : 'rating', ids: bots, own: Array.from(own), full: Array.from(full) };
+    if (RANK) {
+      const r = await askRanking(`<h2>Your suspicions</h2><p class="prompt">Rank the players by how likely each is to be the Mole.</p>`, bots);
+      const tau = tauB(bots, r.ranks, idealR);
+      bots.forEach(b => logRow({ event: 'rank', probe_id: pid, actor: 'You', target: pname(b), response: r.ranks[b], ideal_rank: idealR[b], truth: b === g.mole ? 1 : 0, own_belief: own[b], ideal_public: own[b], ideal_full: full[b], pub_belief: pub[b],
+        rt_ms: r.rt, input: r.inputs[b] || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, detail: 'raw=' + r.raw[b] }));
+      logRow({ event: 'rank_summary', probe_id: pid, actor: 'You', response: rankStr(bots, r.ranks), truth: rankStr(bots, idealR), tau_ideal: tau, correct: r.ranks[g.mole] === 1 ? 1 : 0, rt_ms: r.rt, input: r.input, detail: 'correct = true Mole ranked first (tied or not)' });
+      st.you = r.ranks;
+      if (showFb()) await showFeedback(`Your ranking: <b>${rankStr(bots, r.ranks)}</b><br>A perfect reasoner with your information: <b>${rankStr(bots, idealR)}</b> <span class="small muted">(${bots.map(b => pname(b) + ' ' + pct(full[b])).join(', ')})</span>`, tau > 0.6);
+    } else {
+      const r = await askSliders(`<h2>Your suspicions</h2><p class="prompt">How likely is each player to be the Mole?</p>`, bots.map(b => ({ id: b, label: pname(b) })));
+      bots.forEach(b => logRow({ event: 'rating', probe_id: pid, actor: 'You', target: pname(b), response: r.values[b], ideal_rank: idealR[b], truth: b === g.mole ? 1 : 0, own_belief: own[b], ideal_public: own[b], ideal_full: full[b], pub_belief: pub[b],
+        rt_ms: r.rt, input: r.inputs[b] || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t }));
+      st.you = compRank(bots, r.values, 0.005);
+      if (showFb()) await showFeedback(`A perfect reasoner with your information would say: ${bots.map(b => `<b>${pname(b)}</b> ${pct(full[b])}`).join(' · ')}`);
+    }
+  }
+  // b. belief probes — scored against the FAIR answer (X's belief given only what you could know);
+  //    X's actual belief is logged as bot_belief / bot_rank for reference
+  const hiddenNote = (x, ids, fair, act) => differs(fair, act, ids) ? `<br><span class="small muted">${pname(x)}'s actual view differed a little (${rankStr(ids, compRank(ids, act))}) because of something you couldn't see, such as its own chip — that part isn't counted against you.</span>` : '';
   for (let q = 0; q < S.probesPerRound; q++) {
-    if (g.role === 'agent') {
+    if (g.role === 'agent' && RANK) {
+      // choose a bot X whose (fair) ranking differs from yours (more diagnostic), with some randomness
+      const cands = bots.map(x => { const ids = alive.filter(j => j !== x), fb = fairBelief(g, x), fr = compRank(ids, fb), orr = compRank(ids, own), t = tauB(ids, fr, orr); return { x, ids, fb, fr, orr, t, w: 0.15 + (Number.isFinite(t) ? (1 - t) / 2 : 0.5) }; });
+      const tot = cands.reduce((a, c) => a + c.w, 0); let rr = rng.next() * tot, c = cands[0]; for (const cc of cands) { if ((rr -= cc.w) <= 0) { c = cc; break; } }
+      const bx = beliefAt(g, c.x), br = compRank(c.ids, bx), pid = ++probeCounter;
+      IJ.debug.prompt = { type: 'belief_rank', x: c.x, ids: c.ids, bot: Array.from(c.fb), own: Array.from(own) };
+      const r = await askRanking(`<h2>From ${pname(c.x)}'s point of view</h2><p class="prompt">If <b>${pname(c.x)}</b> is an agent, how would ${pname(c.x)} rank these players, from most to least suspicious?</p>`, c.ids);
+      const tf = tauB(c.ids, r.ranks, c.fr), to = tauB(c.ids, r.ranks, c.orr), tb = tauB(c.ids, r.ranks, br);
+      c.ids.forEach(y => logRow({ event: 'belief_rank', probe_id: pid, actor: pname(c.x), about: pname(y), response: r.ranks[y], fair_rank: c.fr[y], fair_belief: c.fb[y], bot_rank: br[y], bot_belief: bx[y], own_rank: c.orr[y], truth: c.fr[y], own_belief: own[y], pub_belief: pub[y], ideal_full: full[y],
+        x_is_mole: c.x === g.mole ? 1 : 0, rt_ms: r.rt, input: r.inputs[y] || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, detail: 'raw=' + r.raw[y] }));
+      logRow({ event: 'belief_rank_summary', probe_id: pid, actor: pname(c.x), response: rankStr(c.ids, r.ranks), truth: rankStr(c.ids, c.fr), tau_fair: tf, tau_bot: tb, tau_own: to, tau_fair_own: c.t, tau_bot_own: tauB(c.ids, br, c.orr), correct: tf, x_is_mole: c.x === g.mole ? 1 : 0,
+        rt_ms: r.rt, input: r.input, detail: 'actual: ' + rankStr(c.ids, br) + '; your own view: ' + rankStr(c.ids, c.orr) + `; sel_weight=${r3(c.w / tot)}` });
+      if (showFb()) await showFeedback(`Given what you could know, ${pname(c.x)} (as an agent) would rank: <b>${rankStr(c.ids, c.fr)}</b><br>You said: ${rankStr(c.ids, r.ranks)}${c.t < 0.99 ? `<br><span class="small">From <i>your</i> information: ${rankStr(c.ids, c.orr)} — ${pname(c.x)} knows different things.</span>` : ''}${hiddenNote(c.x, c.ids, c.fb, bx)}`, tf > 0.6);
+    } else if (g.role === 'agent') {
       const pairs = [];
-      for (const x of bots) { const bx = beliefAt(g, x); for (const y of alive) if (y !== x) pairs.push({ x, y, bot: bx[y], own: own[y], w: 0.15 + Math.abs(bx[y] - own[y]) }); }
+      for (const x of bots) { const fb = fairBelief(g, x), bx = beliefAt(g, x); for (const y of alive) if (y !== x) pairs.push({ x, y, fair: fb[y], bot: bx[y], own: own[y], w: 0.15 + Math.abs(fb[y] - own[y]) }); }
       const tot = pairs.reduce((a, p) => a + p.w, 0); let rr = rng.next() * tot, pick = pairs[0];
       for (const p of pairs) { if ((rr -= p.w) <= 0) { pick = p; break; } }
       const yName = pick.y === 0 ? '<b>you</b> are' : `<b>${pname(pick.y)}</b> is`;
-      IJ.debug.prompt = { type: 'belief', x: pick.x, y: pick.y, bot: pick.bot, own: pick.own };
+      IJ.debug.prompt = { type: 'belief', x: pick.x, y: pick.y, bot: pick.fair, own: pick.own };
       const r = await askSliders(`<h2>From ${pname(pick.x)}'s point of view</h2><p class="prompt">If <b>${pname(pick.x)}</b> is an agent, how likely does ${pname(pick.x)} think ${yName} the Mole?</p>`, [{ id: 'v', label: `${pname(pick.x)}'s belief` }]);
       const resp = r.values.v;
-      logRow({ event: 'belief_probe', actor: pname(pick.x), about: pname(pick.y), response: resp, truth: pick.bot, bot_belief: pick.bot, own_belief: pick.own, pub_belief: pub[pick.y], ideal_public: own[pick.y], ideal_full: full[pick.y],
-        gap_bot_own: pick.bot - pick.own, x_is_mole: pick.x === g.mole ? 1 : 0, correct: 1 - Math.abs(resp - pick.bot), rt_ms: r.rt, input: r.inputs.v || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, detail: `sel_weight=${r3(pick.w / tot)}` });
-      if (showFb()) await showFeedback(`${pname(pick.x)} (as an agent) would think ${pick.y === 0 ? 'you are' : pname(pick.y) + ' is'} the Mole with <b>${pct(pick.bot)}</b>. You said ${pct(resp)}.${Math.abs(pick.bot - pick.own) > 0.15 ? ` <br><span class="small">From <i>your</i> information it's ${pct(pick.own)} — ${pname(pick.x)} knows different things.</span>` : ''}`, Math.abs(resp - pick.bot) < 0.15);
+      logRow({ event: 'belief_probe', probe_id: ++probeCounter, actor: pname(pick.x), about: pname(pick.y), response: resp, truth: pick.fair, fair_belief: pick.fair, bot_belief: pick.bot, own_belief: pick.own, pub_belief: pub[pick.y], ideal_public: own[pick.y], ideal_full: full[pick.y],
+        gap_bot_own: pick.fair - pick.own, x_is_mole: pick.x === g.mole ? 1 : 0, correct: 1 - Math.abs(resp - pick.fair), rt_ms: r.rt, input: r.inputs.v || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, detail: `sel_weight=${r3(pick.w / tot)}` });
+      if (showFb()) await showFeedback(`Given what you could know, ${pname(pick.x)} (as an agent) would think ${pick.y === 0 ? 'you are' : pname(pick.y) + ' is'} the Mole with <b>${pct(pick.fair)}</b>. You said ${pct(resp)}.${Math.abs(pick.fair - pick.own) > 0.15 ? ` <br><span class="small">From <i>your</i> information it's ${pct(pick.own)} — ${pname(pick.x)} knows different things.</span>` : ''}${Math.abs(pick.fair - pick.bot) > 0.05 ? `<br><span class="small muted">(${pname(pick.x)}'s actual figure was ${pct(pick.bot)}, because of something you couldn't see — not counted against you.)</span>` : ''}`, Math.abs(resp - pick.fair) < 0.15);
+    } else if (RANK) {
+      const x = bots[rint(bots.length)], ids = alive.filter(j => j !== x), fb = fairBelief(g, x), fr = compRank(ids, fb), bx = beliefAt(g, x), br = compRank(ids, bx);
+      const ownS = {}; ids.forEach(j => ownS[j] = j === 0 ? 1 : 0); const orr = compRank(ids, ownS), pid = ++probeCounter;
+      IJ.debug.prompt = { type: 'susp_rank', x, ids, bot: Array.from(fb) };
+      const r = await askRanking(`<h2>Reading ${pname(x)}</h2><p class="prompt">How does <b>${pname(x)}</b> rank everyone right now, from most to least suspicious? (Include <b>you</b>.)</p>`, ids);
+      const tf = tauB(ids, r.ranks, fr), to = tauB(ids, r.ranks, orr), tb = tauB(ids, r.ranks, br);
+      ids.forEach(y => logRow({ event: 'susp_rank', probe_id: pid, actor: pname(x), about: pname(y), response: r.ranks[y], fair_rank: fr[y], fair_belief: fb[y], bot_rank: br[y], bot_belief: bx[y], own_rank: orr[y], truth: fr[y], own_belief: ownS[y], pub_belief: pub[y],
+        rt_ms: r.rt, input: r.inputs[y] || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, detail: 'raw=' + r.raw[y] }));
+      logRow({ event: 'susp_rank_summary', probe_id: pid, actor: pname(x), about: 'You', response: r.ranks[0], truth: fr[0], tau_fair: tf, tau_bot: tb, tau_own: to, tau_fair_own: tauB(ids, fr, orr), tau_bot_own: tauB(ids, br, orr), correct: r.ranks[0] === fr[0] ? 1 : 0, fair_belief: fb[0], bot_belief: bx[0],
+        rt_ms: r.rt, input: r.input, detail: `you said ${rankStr(ids, r.ranks)}; fair ${rankStr(ids, fr)}; actual ${rankStr(ids, br)}; response/truth = rank given to you` });
+      if (showFb()) await showFeedback(`Given what you could know, ${pname(x)} ranks: <b>${rankStr(ids, fr)}</b> (you are about ${pct(fb[0])} suspicious to ${pname(x)}).<br>You said: ${rankStr(ids, r.ranks)}${hiddenNote(x, ids, fb, bx)}`, r.ranks[0] === fr[0]);
     } else {
-      const x = bots[rint(bots.length)], bx = beliefAt(g, x);
-      IJ.debug.prompt = { type: 'susp_of_you', x, bot: bx[0] };
+      const x = bots[rint(bots.length)], fb = fairBelief(g, x), bx = beliefAt(g, x);
+      IJ.debug.prompt = { type: 'susp_of_you', x, bot: fb[0] };
       const r = await askSliders(`<h2>Reading ${pname(x)}</h2><p class="prompt">How suspicious is <b>${pname(x)}</b> of <b>you</b> right now? (How likely does ${pname(x)} think you are the Mole?)</p>`, [{ id: 'v', label: `${pname(x)}'s suspicion of you` }]);
       const resp = r.values.v;
-      logRow({ event: 'susp_probe', actor: pname(x), about: 'You', response: resp, truth: bx[0], bot_belief: bx[0], own_belief: 1, pub_belief: pub[0], gap_bot_own: bx[0] - 1, correct: 1 - Math.abs(resp - bx[0]),
+      logRow({ event: 'susp_probe', probe_id: ++probeCounter, actor: pname(x), about: 'You', response: resp, truth: fb[0], fair_belief: fb[0], bot_belief: bx[0], own_belief: 1, pub_belief: pub[0], gap_bot_own: fb[0] - 1, correct: 1 - Math.abs(resp - fb[0]),
         rt_ms: r.rt, input: r.inputs.v || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
-      if (showFb()) await showFeedback(`${pname(x)} thinks you are the Mole with <b>${pct(bx[0])}</b>. You said ${pct(resp)}.`, Math.abs(resp - bx[0]) < 0.15);
+      if (showFb()) await showFeedback(`Given what you could know, ${pname(x)} thinks you are the Mole with about <b>${pct(fb[0])}</b>. You said ${pct(resp)}.${Math.abs(fb[0] - bx[0]) > 0.05 ? `<br><span class="small muted">(Actual: ${pct(bx[0])}, because of something you couldn't see — not counted against you.)</span>` : ''}`, Math.abs(resp - fb[0]) < 0.15);
     }
   }
   // c. peek inference probe (hidden peeks, after the peeker has acted or 2 rounds passed)
@@ -863,6 +1148,7 @@ async function ejectVote() {
   // your vote is cast secretly; nobody's vote is shown until everyone has voted
   const vr = await askPlayers(`<h2>Your vote</h2><p class="prompt">Everyone votes in secret. Who should be ejected?</p>`, alive.filter(j => j !== 0), 1);
   const yv = vr.ids[0]; votes.push({ voter: 0, target: yv });
+  const vEval = evalVote(g, yv, alive, probs); addDecision(g, vEval);
   // simultaneous reveal (rAF-locked, one voter per frame step)
   const shownVotes = {};
   panel().innerHTML = `<h2>Votes revealed</h2><p class="prompt">All votes are turned over…</p>`;
@@ -873,7 +1159,7 @@ async function ejectVote() {
   for (const v of votes) {
     const isYou = v.voter === 0;
     logRow({ event: 'vote', actor: pname(v.voter), target: pname(v.target), response: pname(v.target), truth: v.target === g.mole ? 1 : 0, bot_belief: isYou ? '' : probs[v.voter][v.target],
-      own_belief: isYou ? beliefAt(g, 0)[v.target] : '', ideal_full: isYou ? idealFull(g)[v.target] : '', rt_ms: isYou ? vr.rt : '', input: isYou ? vr.input : '', onset_intended: isYou ? vr.onset.intended : '', onset_actual: isYou ? vr.onset.actual : '', response_t: isYou ? vr.t : '', detail: isYou ? 'participant' : 'bot' });
+      own_belief: isYou ? beliefAt(g, 0)[v.target] : '', ideal_full: isYou ? idealFull(g)[v.target] : '', rt_ms: isYou ? vr.rt : '', input: isYou ? vr.input : '', onset_intended: isYou ? vr.onset.intended : '', onset_actual: isYou ? vr.onset.actual : '', response_t: isYou ? vr.t : '', ...(isYou ? evalFields(vEval) : { detail: 'bot' }) });
   }
   for (const pp of g.pendingPeeks) if (bots.includes(pp.peeker)) pp.actions++;
   smcVotes(g, votes, nM, nE);
@@ -926,7 +1212,7 @@ async function runSession() {
     if (SESSION.ended) return;
     await gameEnd(g, pi === plan.length - 1);
     G = null;
-    SESSION.games.push({ idx: g.idx, practice: g.isPractice, role: g.role, mole: g.mole, rounds: g.round > g.maxRounds ? g.maxRounds : g.round, fails: g.fails, winner: g.winner, outcome: g.outcome, smcResamples: g.smc?.resamples });
+    SESSION.games.push({ idx: g.idx, practice: g.isPractice, role: g.role, mole: g.mole, analysis: g.analysis, ejections: g.ejections, rounds: g.round > g.maxRounds ? g.maxRounds : g.round, fails: g.fails, winner: g.winner, outcome: g.outcome, smcResamples: g.smc?.resamples });
   }
   if (!SESSION.ended) endSession('completed');
 }
@@ -948,6 +1234,7 @@ async function gameEnd(g, last) {
   scr.innerHTML = `<div class="card" id="panel"></div>`;
   await cont(`<h2>${g.isPractice ? 'Practice' : 'Game ' + g.idx} over — ${g.outcome === 'you_ejected' && g.role === 'agent' ? 'you were ejected' : youWon ? 'you win!' : 'you lose'}</h2>
     <p class="prompt">${msg} The Mole was <b>${g.mole === 0 ? 'you' : pname(g.mole)}</b>.</p>
+    <details class="deb" open><summary>How you played</summary>${debriefHTML({ ...g, rounds: rounds })}</details>
     <p class="small muted">Data for this game has been saved and downloaded.</p>${last ? '' : '<p>Take a short break if you like. Press continue when ready.</p>'}`, last ? 'See results' : 'Continue');
 }
 
@@ -967,17 +1254,29 @@ function computeSummary() {
   const R = SESSION.rows.filter(r => !r.aborted && r.is_practice === 0);
   const ev = e => R.filter(r => r.event === e);
   const rat = ev('rating'), bp = ev('belief_probe'), sp = ev('susp_probe'), vp = ev('vote_pred'), pk = ev('peek_probe');
-  const reg = linreg2(bp.map(r => +r.response), bp.map(r => +r.bot_belief), bp.map(r => +r.own_belief));
-  const chips = ev('chip').filter(r => r.detail === 'choice');
+  const reg = linreg2(bp.map(r => +r.response), bp.map(r => +r.fair_belief), bp.map(r => +r.own_belief));
+  const chips = ev('chip').filter(r => r.probe_id === 'choice');
   const youOf = s => { const v = String(s).split('|').map(t => +t.split(':')[1]); return mean(v); };
   const jumps = chips.map(r => ({ fail: r.response === 'fail', jump: youOf(r.cf_fail) - youOf(r.cf_pass) }));
+  const rks = ev('rank_summary'), brs = ev('belief_rank_summary'), srs = ev('susp_rank_summary');
+  // regression of your rank on the bot's rank and your own rank (all normalised 0..1 within each question)
+  const items = ev('belief_rank'), nOf = {}; items.forEach(r => nOf[r.probe_id] = (nOf[r.probe_id] || 0) + 1);
+  const nz = (v, n) => n > 1 ? (v - 1) / (n - 1) : 0;
+  const regR = linreg2(items.map(r => nz(+r.response, nOf[r.probe_id])), items.map(r => nz(+r.fair_rank, nOf[r.probe_id])), items.map(r => nz(+r.own_rank, nOf[r.probe_id])));
+  const div = brs.filter(r => r.tau_fair_own !== '' && Number.isFinite(+r.tau_fair_own) && +r.tau_fair_own < 0.99);
+  const fin = a => a.filter(v => v !== '' && Number.isFinite(+v)).map(Number);
   return {
+    rks, brs, srs, regR, div,
+    rkTau: mean(fin(rks.map(r => r.tau_ideal))), rkTop: mean(rks.map(r => +r.correct)),
+    brTauBot: mean(fin(brs.map(r => r.tau_fair))), brTauActual: mean(fin(brs.map(r => r.tau_bot))), brTauOwn: mean(fin(brs.map(r => r.tau_own))),
+    divTauBot: mean(fin(div.map(r => r.tau_fair))), divTauOwn: mean(fin(div.map(r => r.tau_own))),
+    srYou: mean(srs.map(r => +r.correct)), srTau: mean(fin(srs.map(r => r.tau_fair))),
     rat, bp, sp, vp, pk, reg, jumps,
     ratCorr: corr(rat.map(r => +r.response), rat.map(r => +r.ideal_full)),
     ratMAE: mean(rat.map(r => Math.abs(r.response - r.ideal_full))),
-    bpMAE: mean(bp.map(r => Math.abs(r.response - r.bot_belief))),
+    bpMAE: mean(bp.map(r => Math.abs(r.response - r.fair_belief))),
     bpEgoMAE: mean(bp.map(r => Math.abs(r.response - r.own_belief))),
-    spMAE: mean(sp.map(r => Math.abs(r.response - r.bot_belief))),
+    spMAE: mean(sp.map(r => Math.abs(r.response - r.fair_belief))),
     vpAcc: mean(vp.map(r => +r.correct)), vpChance: mean(vp.map(r => 1 / (String(r.detail).split('|').length))),
     pkAcc: mean(pk.map(r => +r.correct)), pkIdealAcc: mean(pk.map(r => ((+r.ideal_full > 0.5 ? 1 : 0) === +r.truth) ? 1 : 0)),
     failJump: mean(jumps.filter(j => j.fail).map(j => j.jump)), passJump: mean(jumps.filter(j => !j.fail).map(j => j.jump))
@@ -1004,6 +1303,82 @@ function barsSVG(bars, title, yl) {
   s += `<text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>`;
   return s;
 }
+function lineSVG(xs, series, maxRank, title, yl) {
+  const W = 340, H = 230, L = 40, T = 26, B = 40, R = 10, w = W - L - R, h = H - T - B;
+  const X = i => L + (xs.length > 1 ? i / (xs.length - 1) : 0.5) * w, Y = v => T + (v - 1) / Math.max(1, maxRank - 1) * h;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text>`;
+  s += `<rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+  for (let r = 1; r <= maxRank; r++) s += `<line x1="${L}" y1="${Y(r)}" x2="${L + w}" y2="${Y(r)}" stroke="#eef0f3"/><text x="${L - 6}" y="${Y(r) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${r}</text>`;
+  xs.forEach((x, i) => s += `<text x="${X(i)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${x}</text>`);
+  series.forEach((sr, si) => {
+    const pts = sr.vals.map((v, i) => v == null || !Number.isFinite(v) ? null : [X(i), Y(v) + (si - (series.length - 1) / 2) * 2]);
+    let d = '', pen = false; pts.forEach(p => { if (!p) { pen = false; return; } d += (pen ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); pen = true; });
+    s += `<path d="${d}" fill="none" stroke="${sr.color}" stroke-width="2.5" ${sr.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
+    pts.forEach(p => { if (p) s += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${sr.color}"/>`; });
+  });
+  s += `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">Round</text><text transform="translate(11 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text>`;
+  const lg = series.map((sr, i) => `<tspan fill="${sr.color}" font-weight="700">${sr.dash ? '- -' : '—'}</tspan> ${sr.name}`).join('   ');
+  return s + `</svg><div class="small muted" style="text-align:center">${series.map(sr => `<span style="color:${sr.color};font-weight:700">${sr.dash ? '╌╌' : '━━'}</span> ${sr.name}`).join(' &nbsp; ')}</div>`;
+}
+const VERD = { best: ['v-good', 'best move'], ok: ['v-ok', 'reasonable'], poor: ['v-bad', 'suboptimal'] };
+function debriefHTML(gm) {
+  const A = gm.analysis || { rounds: [], decisions: [] }; let h = '';
+  // outcome facts
+  const wrong = (gm.ejections || []).filter(e => e.ejected >= 0 && e.role === 'agent'), caught = (gm.ejections || []).find(e => e.role === 'mole');
+  const facts = [];
+  if (gm.role === 'agent') {
+    facts.push(caught ? `The Mole (<b>${pname(gm.mole)}</b>) was voted out in round ${caught.round}.` : `The Mole (<b>${pname(gm.mole)}</b>) was <b>never</b> voted out.`);
+    if (wrong.length) facts.push(`Innocent agents ejected: ${wrong.map(e => `${pname(e.ejected)} (round ${e.round})`).join(', ')}.`);
+  } else {
+    facts.push(caught ? `You were caught in round ${caught.round}.` : `You were never caught.`);
+    facts.push(`Missions failed: ${gm.fails} of ${S.failsToWin} needed.`);
+    if (wrong.length) facts.push(`Agents ejected instead of you: ${wrong.map(e => pname(e.ejected)).join(', ')}.`);
+  }
+  h += `<p>${facts.join(' ')}</p>`;
+  // decisions
+  if (A.decisions.length) {
+    h += `<div class="tscroll"><table class="sum"><tr><th>Rd</th><th>Decision</th><th>You</th><th>Best</th><th>Verdict</th></tr>` + A.decisions.map(d => `<tr><td>${d.round}</td><td>${d.kind}</td><td>${d.chose}</td><td>${d.bestChoice}</td><td><span class="verdict ${VERD[d.grade][0]}">${VERD[d.grade][1]}</span><div class="small muted">${d.text}${d.truth ? ' · ' + d.truth : ''}</div></td></tr>`).join('') + `</table></div>`;
+  } else h += `<p class="small muted">You made no team picks${gm.role === 'mole' ? ', chip choices' : ''} or votes in this game.</p>`;
+  // suspicion over turns
+  const rs = A.rounds;
+  if (rs.length) {
+    if (gm.role === 'agent') {
+      h += `<h3 style="font-size:1rem;margin:12px 0 4px">Suspicion ranking over turns</h3><div class="tscroll"><table class="sum"><tr><th>Rd</th><th>Perfect reasoner</th><th>You</th><th>Match (τ)</th></tr>` +
+        rs.map(r => { const ir = compRank(r.ids, r.ideal); const t = r.you ? tauB(r.ids, r.you, ir) : NaN; return `<tr><td>${r.round}</td><td class="rs">${rankStr(r.ids, ir)}</td><td class="rs">${r.you ? rankStr(r.ids, r.you) : '—'}</td><td>${f2(t)}</td></tr>`; }).join('') + `</table></div>`;
+      const maxR = Math.max(...rs.map(r => r.ids.length));
+      const idealM = rs.map(r => r.ids.includes(gm.mole) ? compRank(r.ids, r.ideal)[gm.mole] : null), youM = rs.map(r => r.you && r.ids.includes(gm.mole) ? r.you[gm.mole] : null);
+      h += lineSVG(rs.map(r => r.round), [{ name: 'perfect reasoner', vals: idealM, color: '#2a9d8f', dash: true }, { name: 'you', vals: youM, color: '#d64545' }], maxR, `Where the Mole (${pname(gm.mole)}) was ranked`, 'Rank (1 = top suspect)');
+      h += `<p class="small muted">τ = rank agreement with the perfect reasoner (1 = identical; blank when it can't yet tell players apart).</p>`;
+    } else {
+      const bots = [...new Set(rs.flatMap(r => Object.keys(r.botsOnYou || {}).map(Number)))].sort();
+      h += `<h3 style="font-size:1rem;margin:12px 0 4px">How suspicious the bots were of you</h3><div class="tscroll"><table class="sum"><tr><th>Rd</th>${bots.map(b => `<th>${pname(b)}</th>`).join('')}<th>Public</th></tr>` +
+        rs.map(r => `<tr><td>${r.round}</td>${bots.map(b => r.botsOnYou && r.botsOnYou[b] != null ? `<td>#${r.botsOnYou[b]} <span class="small muted">${pct(r.suspOfYou[b])}</span></td>` : '<td>—</td>').join('')}<td>${pct(r.ideal[0])}</td></tr>`).join('') + `</table></div>`;
+      const maxR = Math.max(...rs.map(r => r.ids.length));
+      const avg = rs.map(r => { const v = Object.values(r.botsOnYou || {}); return v.length ? mean(v) : null; }), best = rs.map(r => { const v = Object.values(r.botsOnYou || {}); return v.length ? Math.min(...v) : null; });
+      h += lineSVG(rs.map(r => r.round), [{ name: 'average rank bots gave you', vals: avg, color: '#d64545' }, { name: 'worst (most suspicious) bot', vals: best, color: '#8e5cd9', dash: true }], maxR, 'Your place in the bots\' suspicion', 'Rank (1 = top suspect)');
+      h += `<p class="small muted">#1 means that bot suspected you most. Percentages are each bot's probability that you're the Mole.</p>`;
+    }
+  }
+  return h;
+}
+function playSummary(games) {
+  const D = games.flatMap(g => (g.analysis?.decisions || []).map(d => ({ ...d, role: g.role })));
+  const rate = arr => arr.length ? `${Math.round(100 * arr.filter(d => d.grade === 'best').length / arr.length)}% best · ${Math.round(100 * arr.filter(d => d.grade === 'poor').length / arr.length)}% suboptimal` : '—';
+  const row = (l, arr, extra = '') => arr.length ? `<tr><td>${l}</td><td><b>${rate(arr)}</b></td><td class="muted small">${arr.length} decision${arr.length > 1 ? 's' : ''}${extra}</td></tr>` : '';
+  let t = '';
+  t += row('Team picks as Agent', D.filter(d => d.role === 'agent' && d.kind === 'Team pick'));
+  const av = D.filter(d => d.role === 'agent' && d.kind === 'Vote');
+  t += row('Votes as Agent', av, av.length ? `; voted for the actual Mole ${av.filter(d => d.truth === 'voted for the Mole').length} times` : '');
+  t += row('Team picks as Mole', D.filter(d => d.role === 'mole' && d.kind === 'Team pick'));
+  const ch = D.filter(d => d.kind === 'Chip');
+  t += row('Chip choices as Mole', ch, ch.length ? `; failed ${ch.filter(d => d.value === 1).length}, passed ${ch.filter(d => d.value === 0).length}` : '');
+  t += row('Votes as Mole', D.filter(d => d.role === 'mole' && d.kind === 'Vote'));
+  const ag = games.filter(g => g.role === 'agent');
+  if (ag.length) { const c = ag.filter(g => (g.ejections || []).some(e => e.role === 'mole')); t += `<tr><td>Mole caught (Agent games)</td><td><b>${c.length} of ${ag.length}</b></td><td class="muted small">${c.length ? 'mean round ' + f2(mean(c.map(g => g.ejections.find(e => e.role === 'mole').round))) + '; ' : ''}innocents ejected ${ag.reduce((a, g) => a + (g.ejections || []).filter(e => e.role === 'agent').length, 0)}</td></tr>`; }
+  const mo = games.filter(g => g.role === 'mole');
+  if (mo.length) t += `<tr><td>Mole games won</td><td><b>${mo.filter(g => g.winner === 'mole').length} of ${mo.length}</b></td><td class="muted small">caught in ${mo.filter(g => (g.ejections || []).some(e => e.role === 'mole')).length}</td></tr>`;
+  return t;
+}
 function endSession(reason) {
   if (SESSION.ended) return; SESSION.ended = true; currentPhase = 'end'; inRound = false; keyHandler = null;
   if (abortCtl) { abortCtl.reject(new Abort('end')); abortCtl = null; }
@@ -1022,9 +1397,16 @@ function endSession(reason) {
   const gtab = games.map(g => `<tr><td>${g.idx}</td><td>${g.role}</td><td>${g.mole === 0 ? 'You' : pname(g.mole)}</td><td>${g.rounds}</td><td>${g.fails}</td><td>${g.outcome.replace('_', ' ')}</td><td>${(g.role === 'agent' && g.winner === 'agents') || (g.role === 'mole' && g.winner === 'mole') ? 'won' : 'lost'}</td></tr>`).join('');
   const metric = (l, v, n) => `<tr><td>${l}</td><td><b>${v}</b></td><td class="muted small">${n}</td></tr>`;
   let mt = '';
+  if (sm.rks.length) mt += metric('Your suspicion ranking vs. perfect reasoner (τ)', f2(sm.rkTau), `${sm.rks.length} rankings; true Mole ranked first ${pct(sm.rkTop)} of the time`);
+  if (sm.brs.length) {
+    mt += metric("Ranking from a bot's view: match with the bot (τ)", f2(sm.brTauBot), `${sm.brs.length} questions; scored against what the bot believes given what you could know (match with its actual view ${f2(sm.brTauActual)}); match with your own view ${f2(sm.brTauOwn)}`);
+    if (sm.div.length) mt += metric('…when the bot knows different things', `${f2(sm.divTauBot)} vs ${f2(sm.divTauOwn)}`, `${sm.div.length} questions; match with bot vs. with your own view (egocentric if the second is higher)`);
+    if (sm.regR) mt += metric('Weight on bot ranking / on own ranking', `${f2(sm.regR.b1)} / ${f2(sm.regR.b2)}`, 'higher first number = better perspective-taking; second = egocentric pull');
+  }
+  if (sm.srs.length) mt += metric("As Mole: placed yourself correctly in a bot's ranking", pct(sm.srYou), `${sm.srs.length} questions; full-ranking match τ ${f2(sm.srTau)}`);
   if (sm.rat.length) mt += metric('Suspicion ratings vs. perfect reasoner (r)', f2(sm.ratCorr), `${sm.rat.length} ratings; MAE ${f2(sm.ratMAE)}`);
   if (sm.bp.length) {
-    mt += metric("Belief probes: error vs. bot's real belief", f2(sm.bpMAE), `${sm.bp.length} probes; error vs. your own view ${f2(sm.bpEgoMAE)}`);
+    mt += metric("Belief probes: error vs. bot's belief (fair)", f2(sm.bpMAE), `${sm.bp.length} probes; error vs. your own view ${f2(sm.bpEgoMAE)}`);
     if (sm.reg) mt += metric('Weight on bot belief / on own belief', `${f2(sm.reg.b1)} / ${f2(sm.reg.b2)}`, 'higher first number = better perspective-taking; second = egocentric pull');
   }
   if (sm.vp.length) mt += metric('Vote predictions correct', pct(sm.vpAcc), `${sm.vp.length} predictions; chance ≈ ${pct(sm.vpChance)}`);
@@ -1032,26 +1414,34 @@ function endSession(reason) {
   if (sm.sp.length) mt += metric('As Mole: error reading suspicion of you', f2(sm.spMAE), `${sm.sp.length} probes`);
   if (sm.jumps.length) mt += metric('As Mole: suspicion jump of your fails vs. passes', `${f2(sm.failJump)} / ${f2(sm.passJump)}`, 'mean rise in bots\' suspicion a fail would cause, on missions where you failed / passed (strategic = lower when failing)');
   let plots = '';
+  if (sm.brs.length) {
+    plots += barsSVG([{ l: 'with the bot', v: sm.div.length ? sm.divTauBot : sm.brTauBot, c: '#2a9d8f' }, { l: 'with your own view', v: sm.div.length ? sm.divTauOwn : sm.brTauOwn, c: '#e9a23b' }], "Your answers from a bot's view match…", 'Rank agreement τ');
+    if (sm.regR) plots += barsSVG([{ l: "Bot's ranking", v: sm.regR.b1, c: '#2a9d8f' }, { l: 'Your own ranking', v: sm.regR.b2, c: '#e9a23b' }], 'What your answers follow', 'Regression weight');
+  } else if (sm.srs.length) {
+    plots += barsSVG([{ l: 'you placed right', v: sm.srYou, c: '#2a9d8f' }, { l: 'ranking τ', v: sm.srTau, c: '#8e5cd9' }], "Reading bots' suspicion of you", 'Score');
+  }
   if (sm.bp.length) {
-    const pts = sm.bp.map(r => ({ x: +r.bot_belief, y: +r.response, c: Math.abs(r.bot_belief - r.own_belief) > 0.2 ? '#d64545' : '#2f6fed' }));
-    plots += scatterSVG(pts, "Bot's real belief (%)", 'Your answer (%)', 'Belief probes');
+    const pts = sm.bp.map(r => ({ x: +r.fair_belief, y: +r.response, c: Math.abs(r.fair_belief - r.own_belief) > 0.2 ? '#d64545' : '#2f6fed' }));
+    plots += scatterSVG(pts, "Bot's belief (%)", 'Your answer (%)', 'Belief probes');
     plots += `<p class="small muted" style="text-align:center"><span style="color:#d64545">●</span> bot's view differs from yours by &gt;20 pts &nbsp; <span style="color:#2f6fed">●</span> similar views. Dashed line = perfect.</p>`;
     if (sm.reg) plots += barsSVG([{ l: "Bot's belief", v: sm.reg.b1, c: '#2a9d8f' }, { l: 'Your own belief', v: sm.reg.b2, c: '#e9a23b' }], 'What your answers follow', 'Regression weight');
   } else if (sm.sp.length) {
-    plots += scatterSVG(sm.sp.map(r => ({ x: +r.bot_belief, y: +r.response, c: '#d64545' })), "Bot's real suspicion of you (%)", 'Your answer (%)', 'Reading suspicion (as Mole)');
+    plots += scatterSVG(sm.sp.map(r => ({ x: +r.fair_belief, y: +r.response, c: '#d64545' })), "Bot's suspicion of you (%)", 'Your answer (%)', 'Reading suspicion (as Mole)');
   }
   if (sm.rat.length && !sm.bp.length) plots += scatterSVG(sm.rat.map(r => ({ x: +r.ideal_full, y: +r.response, c: r.truth ? '#d64545' : '#2f6fed' })), 'Perfect reasoner (%)', 'Your rating (%)', 'Suspicion ratings');
   scr.innerHTML = `<div class="card"><h1>Thanks — session ${reason === 'completed' ? 'complete' : 'ended'}</h1>
     <p class="muted small">Participant ${S.pid || 'anon'} · ${SESSION.rows.length} rows · data downloaded as <code>${fileBase()}_ALL.csv</code> and backed up in this browser.</p>
     ${games.length ? `<h2>Games</h2><table class="sum"><tr><th>#</th><th>Role</th><th>Mole</th><th>Rounds</th><th>Fails</th><th>Outcome</th><th>You</th></tr>${gtab}</table>` : ''}
     ${mt ? `<h2 style="margin-top:14px">Key results</h2><table class="sum">${mt}</table>` : ''}
+    ${playSummary(games) ? `<h2 style="margin-top:14px">Your play</h2><table class="sum">${playSummary(games)}</table><p class="small muted">Each team pick, chip and vote is judged against the best choice given what you knew at the time (not hindsight).</p>` : ''}
     ${plots ? `<h2 style="margin-top:14px">Plots</h2>${plots}` : ''}
+    ${games.length ? `<h2 style="margin-top:14px">Game by game</h2>` + games.map(g => `<details class="deb"><summary>Game ${g.idx} — ${g.role === 'mole' ? 'you were the Mole' : 'Agent; Mole was ' + pname(g.mole)} — ${(g.role === 'agent' && g.winner === 'agents') || (g.role === 'mole' && g.winner === 'mole') ? 'won' : 'lost'}</summary>${debriefHTML(g)}</details>`).join('') : ''}
     <div class="btnrow"><button class="btn" id="dlAll">Download all data again</button></div></div>`;
   $('#dlAll').onclick = () => download(`${fileBase()}_ALL.csv`, csvOf(SESSION.rows));
 }
 
 IJ.state = () => ({ G, S, paused, inRound, roundAttempt, phase: currentPhase, ended: SESSION.ended });
-setupScreen();
+if (QS.get('mode') === 'custom') setupScreen(); else { landingScreen(); if (QS.get('mode') === 'standard') { $('#quickBtn').classList.add('pick'); $('#l_pid').focus(); } }
 </script>
 </body>
 </html>

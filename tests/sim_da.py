@@ -33,6 +33,7 @@ with sync_playwright() as p:
         st = page.evaluate("""() => { const s = DA.state(), p = document.querySelector('#panel');
           return { ended: s.ended, paused: s.paused, inRound: s.inRound, t: s.G ? s.G.t : null, game: s.G ? s.G.idx : null, practice: s.G ? s.G.isPractice : null, role: s.G ? s.G.role : null,
             prompt: DA.debug.prompt || null, html: p ? p.innerText.slice(0, 160) : '', slider: p ? p.querySelectorAll('input[type=range]:not([disabled])').length : 0,
+            dots: p ? p.querySelectorAll('.dot:not([disabled])').length : 0,
             buttons: p ? [...p.querySelectorAll('.btnrow button:not([disabled])')].map(b => b.innerText) : [] } }""")
         if st['ended']: break
         if st['paused']: time.sleep(0.05); continue
@@ -45,7 +46,17 @@ with sync_playwright() as p:
             time.sleep(0.2); hidden_done = True; page.evaluate("() => Object.defineProperty(document, 'hidden', {configurable:true, get:()=>false})"); press(page.locator('#resumeBtn')); continue
         pr = st['prompt'] or {}
         try:
-            if st['slider']:
+            if st['dots']:
+                t = pr.get('type')
+                v = {'sab_pred': lambda: pr['fair'], 'susp': lambda: pr['ideal'], 'theirs': lambda: W_FAIR * pr['fair'] + W_OWN * pr['own'],
+                     'heat': lambda: W_FAIR * pr['fair'] + W_OWN * pr['own'], 'audit_pred': lambda: pr['fair']}.get(t, lambda: .5)() + random.gauss(0, .05)
+                n = max(1, min(10, int(round(1 + 9 * v))))
+                if not touch and random.random() < .4: page.keyboard.press('0' if n == 10 else str(n))
+                else: press(page.locator(f'#panel .dot[data-n="{n}"]'))
+                page.evaluate("() => { DA.debug.prompt = null; }")
+                if not touch and random.random() < .5: page.keyboard.press('Enter')
+                else: press(page.locator('#panel .btnrow button').first)
+            elif st['slider']:
                 t = pr.get('type')
                 v = {'sab_pred': lambda: 100 * pr['fair'], 'susp': lambda: 100 * pr['ideal'], 'theirs': lambda: 100 * (W_FAIR * pr['fair'] + W_OWN * pr['own']),
                      'heat': lambda: 100 * (W_FAIR * pr['fair'] + W_OWN * pr['own']), 'audit_pred': lambda: 100 * pr['fair']}.get(t, lambda: 50)() + random.gauss(0, 5)

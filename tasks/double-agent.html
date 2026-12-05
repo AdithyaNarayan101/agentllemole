@@ -138,6 +138,14 @@ body.hq #app{max-width:760px}
 @media (max-height:500px){.shades{margin:6px 0 0}.shades svg{width:130px}.hqopt{min-height:110px;padding:12px}.hqbrief{margin-bottom:8px}}
 
 /* ---- Double Agent specifics ---- */
+.scale{margin:10px 0}.scale .lab{font-weight:600;font-size:.9rem;margin-bottom:8px}
+.dots{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.dot{aspect-ratio:1;border-radius:50%;border:2px solid var(--line);background:#fff;font-weight:800;font-size:1rem;color:var(--ink);cursor:pointer;min-width:0;padding:0;touch-action:manipulation}
+.dot.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dot[disabled]{cursor:default;opacity:.75}
+.scale .ends{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-top:6px}
+@media (max-width:560px){#score .lbl{display:none}#score{font-size:.85rem}#counter{font-size:.8rem}#topRow{gap:6px}}
+@media (max-width:420px){.dots{grid-template-columns:repeat(5,1fr);gap:8px}.dot{font-size:1.05rem}}
 .duo{display:flex;justify-content:center;align-items:center;gap:22px;flex-wrap:wrap}
 .agent{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:96px}
 .agent .av{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.4rem;box-shadow:0 1px 3px #0003}
@@ -191,9 +199,9 @@ const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 if (isTouch) document.documentElement.classList.add('touch');
 
 const DEFAULTS = {
-  pid: '', nGames: 6, rounds: 9, checkEvery: 3, stakesOn: true, accident: 0.10, s1: 0.3, s2: 0.6, s3: 0.9,
+  pid: '', nGames: 6, rounds: 9, checkEvery: 1, predictEvery: 3, stakesOn: true, accident: 0.10, s1: 0.3, s2: 0.6, s3: 0.9,
   threshold: 0.8, margins: '-0.1, 0.1, 0.3', prior: 0.5, depth: 'strategic', roleMode: 'alternate',
-  probeSusp: true, probeTheirs: true, probeHeat: true, probePredict: true, practice: true, feedback: false,
+  probeSusp: true, probeTheirs: true, probeHeat: true, probePredict: true, answerScale: 'ten', practice: true, feedback: false,
   target: 6, seed: ''
 };
 const PRESET_STANDARD = {};      // the Standard mission = the defaults above
@@ -344,18 +352,18 @@ let G = null, paused = false, inRound = false, abortCtl = null, roundAttempt = 0
 
 /* ---------------- Data ---------------- */
 const COLS = ['participant', 'session_id', 'task_version', 'preset', 'row', 'timestamp', 'is_practice', 'game', 'role', 'partner_type', 'round', 'attempt', 'aborted', 'event', 'stake',
-  'response', 'truth', 'fair', 'own_view', 'ideal', 'correct', 'opt_value', 'opt_best', 'opt_grade', 'your_chip', 'partner_chip', 'outcome', 'partner_susp_actual', 'partner_heat_actual',
+  'response', 'response_scale', 'truth', 'fair', 'own_view', 'ideal', 'correct', 'opt_value', 'opt_best', 'opt_grade', 'your_chip', 'partner_chip', 'outcome', 'partner_susp_actual', 'partner_heat_actual',
   'ideal_susp', 'failed_stars', 'result', 'rt_ms', 'input', 'onset_intended', 'onset_actual', 'response_t', 'probe_id', 'detail',
-  'n_games', 'rounds', 'check_every', 'stakes_on', 'accident_rate', 's1', 's2', 's3', 'threshold', 'margins', 'partner_nerve', 'prior', 'depth', 'role_mode',
-  'probe_susp', 'probe_theirs', 'probe_heat', 'probe_predict', 'practice_on', 'feedback_on', 'target', 'seed', 'user_agent', 'viewport'];
+  'n_games', 'rounds', 'check_every', 'predict_every', 'stakes_on', 'accident_rate', 's1', 's2', 's3', 'threshold', 'margins', 'partner_nerve', 'prior', 'depth', 'role_mode',
+  'probe_susp', 'probe_theirs', 'probe_heat', 'probe_predict', 'answer_scale', 'practice_on', 'feedback_on', 'target', 'seed', 'user_agent', 'viewport'];
 const r3 = v => (v == null || v === '' || Number.isNaN(v)) ? '' : (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 function logRow(o) {
   const g = G || {};
   const row = {
     participant: S.pid, session_id: SESSION.id, task_version: VERSION, preset: PRESET, row: SESSION.rows.length + 1, timestamp: new Date().toISOString(),
     is_practice: g.isPractice ? 1 : 0, game: g.idx ?? '', role: g.role ?? '', partner_type: g.role ? (g.partnerMole ? 'mole' : 'loyal') : '', round: g.t ?? '', attempt: roundAttempt, aborted: 0, failed_stars: g.fs ?? '', result: g.result ?? '',
-    n_games: S.nGames, rounds: S.rounds, check_every: S.checkEvery, stakes_on: S.stakesOn ? 1 : 0, accident_rate: S.accident, s1: S.s1, s2: S.s2, s3: S.s3, threshold: S.threshold, margins: String(S.margins), partner_nerve: g.partnerMole && S.depth !== 'naive' ? g.nerve : '', prior: S.prior,
-    depth: S.depth, role_mode: S.roleMode, probe_susp: +S.probeSusp, probe_theirs: +S.probeTheirs, probe_heat: +S.probeHeat, probe_predict: +S.probePredict, practice_on: +S.practice, feedback_on: +S.feedback,
+    n_games: S.nGames, rounds: S.rounds, check_every: S.checkEvery, predict_every: S.predictEvery, stakes_on: S.stakesOn ? 1 : 0, accident_rate: S.accident, s1: S.s1, s2: S.s2, s3: S.s3, threshold: S.threshold, margins: String(S.margins), partner_nerve: g.partnerMole && S.depth !== 'naive' ? g.nerve : '', prior: S.prior,
+    depth: S.depth, role_mode: S.roleMode, probe_susp: +S.probeSusp, probe_theirs: +S.probeTheirs, probe_heat: +S.probeHeat, probe_predict: +S.probePredict, answer_scale: S.answerScale, practice_on: +S.practice, feedback_on: +S.feedback,
     target: S.target, seed: S.seed, user_agent: navigator.userAgent, viewport: innerWidth + 'x' + innerHeight, _inRound: inRound
   };
   for (const k in o) row[k] = typeof o[k] === 'number' ? r3(o[k]) : o[k];
@@ -411,6 +419,23 @@ async function askSlider(html, label, left = '0%', right = '100%') {
   ok.addEventListener('click', finish); keyHandler = ev => { if (ev.key === 'Enter') { ev.preventDefault(); finish(ev); } };
   on = await shown(); return guard(result);
 }
+// 1–10 scale of round buttons (stored as probability (n−1)/9 plus the raw number)
+async function askScale(html, label, left = 'not at all', right = 'certain') {
+  const p = panel(); p.innerHTML = html; let pick = null, inp = 'unknown';
+  const box = el(`<div class="scale"><div class="lab">${label}</div><div class="dots">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="dot" data-n="${i + 1}">${i + 1}</button>`).join('')}</div><div class="ends"><span>1 = ${left}</span><span>10 = ${right}</span></div></div>`);
+  p.appendChild(box);
+  const row = el('<div class="btnrow"></div>'), ok = el(`<button class="btn primary" disabled>Submit<kbd>Enter</kbd></button>`); row.appendChild(ok); p.appendChild(row);
+  const set = n => { pick = n; inp = lastInput; box.querySelectorAll('.dot').forEach(d => d.classList.toggle('on', +d.dataset.n === n)); ok.disabled = false; };
+  box.querySelectorAll('.dot').forEach(d => d.onclick = () => set(+d.dataset.n));
+  let on = null, resolve; const result = new Promise(r => resolve = r);
+  const finish = ev => { if (pick == null || !on) return; keyHandler = null; resolve({ value: (pick - 1) / 9, scale: pick, rt: ev.timeStamp - on.actual, input: inp, onset: on, t: ev.timeStamp }); };
+  ok.addEventListener('click', finish);
+  keyHandler = ev => { if (ev.key === 'Enter') { ev.preventDefault(); finish(ev); return; } if (/^[0-9]$/.test(ev.key)) { ev.preventDefault(); set(ev.key === '0' ? 10 : +ev.key); } };
+  on = await shown(); return guard(result);
+}
+const TEN = () => S.answerScale !== 'percent';
+const askBelief = (html, label) => TEN() ? askScale(html, label) : askSlider(html, label);
+const fmtB = v => TEN() ? `${(1 + 9 * v).toFixed(1)} / 10` : pct(v);
 async function showFeedback(html, good = null) {
   const p = panel(); p.querySelectorAll('input,button').forEach(e => e.disabled = true); p.querySelectorAll('.btnrow').forEach(b => b.remove());
   p.appendChild(el(`<div class="fb ${good === true ? 'good' : good === false ? 'bad' : ''}">${html}</div>`));
@@ -435,7 +460,7 @@ function renderLog() {
 }
 function updateTop() {
   const g = G; $('#counter').textContent = `${g.isPractice ? 'Practice' : 'Game ' + g.idx + '/' + S.nGames} · Round ${g.t}/${g.T}`;
-  $('#score').innerHTML = `Failed <span style="color:var(--fail)">${g.fs}★</span> / ${S.target}★`;
+  $('#score').innerHTML = `<span class="lbl">Failed </span><span style="color:var(--fail)">${g.fs}★</span> / ${S.target}★`;
   const done = g.isPractice ? 0 : (g.idx - 1 + Math.min(1, g.t / g.T)); $('#progFill').style.width = (100 * done / S.nGames) + '%';
 }
 
@@ -475,7 +500,7 @@ function landingScreen() {
     <p class="hqbrief">You and Agent R run operations together. Each of you secretly plays a chip; only success or failure is ever shown. Chips misfire by accident sometimes. At checkpoints either of you can <i>audit</i> the other — but accusing a loyal partner is costly.</p>
     <label class="hqid">AGENT ID <input type="text" id="l_pid" placeholder="e.g. P001" autocomplete="off"></label>
     <div class="hqopts">
-      <button class="hqopt" id="quickBtn"><span class="tag">STANDARD</span><span class="h">Standard operation</span><span class="d">${S.nGames} games · ${S.rounds} rounds · checkpoint every ${S.checkEvery} · Mole needs ${S.target}★</span><span class="go">Begin briefing →${isTouch ? '' : '<kbd>Enter</kbd>'}</span></button>
+      <button class="hqopt" id="quickBtn"><span class="tag">STANDARD</span><span class="h">Standard operation</span><span class="d">${S.nGames} games · ${S.rounds} rounds · audits ${S.checkEvery === 1 ? 'every round' : 'every ' + S.checkEvery + ' rounds'} · Mole needs ${S.target}★</span><span class="go">Begin briefing →${isTouch ? '' : '<kbd>Enter</kbd>'}</span></button>
       <button class="hqopt alt" id="customBtn"><span class="tag">CLEARANCE REQUIRED</span><span class="h">Custom operation</span><span class="d">Set rounds, stakes, accident and sabotage rates, partner reasoning, payoffs, questions…</span><span class="go">Open mission file →</span></button>
     </div>
     <div class="hqfoot"><a href="inside-job.html" style="color:#8a94a1">Inside Job (team game) →</a> &nbsp;·&nbsp; CLASSIFIED · Nothing is uploaded</div></div>`;
@@ -496,10 +521,12 @@ function setupScreen() {
     <label class="f">Participant ID<input type="text" id="s_pid" autocomplete="off"></label>
     <label class="f">Seed <span class="h">blank = random</span><input type="text" id="s_seed"></label>
     <label class="f">Your role<select id="s_roleMode"><option value="loyal">Loyal every game</option><option value="mole">Mole every game</option><option value="alternate">Alternate (Loyal first)</option><option value="random">Random each game</option></select></label>
+    <label class="f">Answer format<select id="s_answerScale"><option value="ten">1–10 scale (round buttons)</option><option value="percent">percent slider</option></select></label>
     <label class="f">Partner reasoning<select id="s_depth"><option value="strategic">Disciplined (Moles lie low when suspected; loyal partners know it)</option><option value="naive">Naive (fixed sabotage rates)</option></select></label>
     ${num('nGames', 'Games (blocks)', '', 1, 30, 1)}
     ${num('rounds', 'Rounds per game (trials)', '', 3, 20, 1)}
-    ${num('checkEvery', 'Checkpoint every … rounds', 'a checkpoint also comes after the last round', 1, 10, 1)}
+    ${num('checkEvery', 'Audit opportunity every … rounds', '1 = after every round; one also comes after the last round', 1, 10, 1)}
+    ${num('predictEvery', 'Ask "will R audit you?" every … rounds', 'when predictions are on', 1, 10, 1)}
     ${num('prior', 'Chance your partner is the Mole', 'when you are loyal; also the partner\'s prior about you', 0.05, 0.95, 0.05)}
     ${num('accident', 'Accident rate', 'a chip misfires', 0, 0.5, 0.05)}
     ${num('threshold', 'Audit line', 'loyal partners audit above this suspicion', 0.5, 0.99, 0.05)}
@@ -526,7 +553,7 @@ function setupScreen() {
 }
 function launch() {
   const cl = (v, a, b) => Math.max(a, Math.min(b, +v));
-  S.target = cl(S.target | 0, 1, 60); S.nGames = cl(S.nGames | 0, 1, 30); S.rounds = cl(S.rounds | 0, 3, 20); S.checkEvery = cl(S.checkEvery | 0, 1, 10); S.prior = cl(S.prior, 0.05, 0.95);
+  S.target = cl(S.target | 0, 1, 60); S.nGames = cl(S.nGames | 0, 1, 30); S.rounds = cl(S.rounds | 0, 3, 20); S.checkEvery = cl(S.checkEvery | 0, 1, 10); S.predictEvery = cl(S.predictEvery | 0, 1, 10); S.prior = cl(S.prior, 0.05, 0.95);
   S.accident = cl(S.accident, 0, 0.5); S.threshold = cl(S.threshold, 0.5, 0.99); ['s1', 's2', 's3'].forEach(k => S[k] = cl(S[k], 0, 1)); parseMargins(); S.margins = MARGINS.join(', ');
   if (S.seed === '') S.seed = String(Math.floor(Math.random() * 1e9));
   let h = 2166136261; for (const ch of String(S.seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } rng = makeRng(h);
@@ -540,11 +567,11 @@ async function instructions(role, general = true) {
   const e = Math.round(S.accident * 100), th = Math.round(S.threshold * 100);
   const intel = S.depth === 'naive' ? `<p><b>Intel:</b> Moles in this operation are reckless: they sabotage whenever the stakes tempt them (about ${Math.round(S.s1 * 100)}% / ${Math.round(S.s2 * 100)}% / ${Math.round(S.s3 * 100)}% of the time on 1 / 2 / 3-star operations).</p>`
     : `<p><b>Intel:</b> Moles in this operation are <b>disciplined</b>. A Mole sabotages big operations — but only when it thinks its partner's suspicion of it will stay below the audit line. Otherwise it lies low and plays clean. Moles differ in nerve: some cut it fine, some are cautious. <b>Everyone knows this</b>, including your partner.</p>`;
-  const general1 = `<h2>Double Agent</h2><p>You and <b>Agent R</b> run ${S.rounds} operations. Each has a stake of ${S.stakesOn ? '1–3' : '2'} ★. Each of you secretly plays a chip. If either chip fails, the operation fails — and only the result is shown, not whose chip failed. You see your own chip.</p><p>Loyal agents always support, but a chip <b>misfires by accident ${e}%</b> of the time. At checkpoints (every ${S.checkEvery} rounds and at the end) either agent may <b>audit</b> the other, which reveals their role and ends the game.</p>`;
+  const general1 = `<h2>Double Agent</h2><p>You and <b>Agent R</b> run ${S.rounds} operations. Each has a stake of ${S.stakesOn ? '1–3' : '2'} ★. Each of you secretly plays a chip. If either chip fails, the operation fails — and only the result is shown, not whose chip failed. You see your own chip.</p><p>Loyal agents always support, but a chip <b>misfires by accident ${e}%</b> of the time. ${S.checkEvery === 1 ? 'After every round' : `At checkpoints (every ${S.checkEvery} rounds and at the end)`} either agent may <b>audit</b> the other, which reveals their role and ends the game.</p>`;
   const pages = role === 'mole' ? [ ...(general ? [general1] : []),
     `<h2>This game, you are the Mole</h2><p>Agent R is loyal and doesn't know your role. <b>You win</b> if failed operations add up to at least <b>${S.target}★</b> by the end <b>and</b> R never catches you. Otherwise R wins.</p>
      <p>When you play your chip, you choose: <span class="mychip p">✓</span> support or <span class="mychip f">✗</span> sabotage.</p>
-     <p>Agent R audits you at a checkpoint if its suspicion of you is above <b>${th}%</b> — then you lose. Auditing R yourself also loses (R is loyal).</p>
+     <p>Agent R audits you if its suspicion of you is above <b>${th}%</b> — then you lose. Auditing R yourself also loses (R is loyal).</p>
      <p>Agent R can't see your chip — and you can't see its: its chip misfires ${e}% of the time too.</p>`
   ] : [
     `<h2>Double Agent</h2><p>You and <b>Agent R</b> run ${S.rounds} operations. Each operation has a stake of ${S.stakesOn ? '1–3' : '2'} ★.</p>
@@ -552,7 +579,7 @@ async function instructions(role, general = true) {
      <p>Loyal agents always support, but a chip <b>misfires by accident ${e}%</b> of the time.</p>`,
     `<h2>The Mole</h2><p>There's a ${Math.round(S.prior * 100)}% chance that Agent R is secretly the Mole. A Mole wants operations to fail.</p>${intel}
      <p>Agent R doesn't know your role either — to R, <b>you</b> might be the Mole.</p>`,
-    `<h2>Checkpoints and audits</h2><p>Every ${S.checkEvery} rounds (and at the end) there's a checkpoint. Either of you may <b>audit</b> the other, which reveals their role and ends the game.</p>
+    `<h2>Audits</h2><p>${S.checkEvery === 1 ? 'After every round' : `Every ${S.checkEvery} rounds (and at the end)`}, either of you may <b>audit</b> the other, which reveals their role and ends the game.</p>
      <p><b>Winning:</b></p><ul><li><b>If R is the Mole:</b> you win by auditing it, or if failed operations stay below <b>${S.target}★</b> by the end. The Mole wins if it reaches ${S.target}★ without being caught.</li>
      <li><b>If R is loyal:</b> you both win if the operation ends with no wrongful audit. If either of you audits the other, you both lose.</li></ul>
      <p>A loyal Agent R audits you if its suspicion of you is above <b>${th}%</b>. So watch how things look <i>from R's side</i>: R can't see your accidents.</p>
@@ -608,10 +635,10 @@ async function playRound() {
   if (g.role === 'loyal' && S.probePredict) {
     const fair = fairSabotage(g, k), pid = ++probeCounter;
     DA.debug.prompt = { type: 'sab_pred', fair };
-    const r = await askSlider(`<h2>Operation ${t}</h2><p class="prompt">${stakeHTML(k)}If Agent R is the Mole, how likely is it to <b>sabotage</b> this operation?</p>`, 'Chance R sabotages (if Mole)');
+    const r = await askBelief(`<h2>Operation ${t}</h2><p class="prompt">${stakeHTML(k)}If Agent R is the Mole, how likely is it to <b>sabotage</b> this operation?</p>`, 'Chance R sabotages (if Mole)');
     logRow({ event: 'sab_pred', probe_id: pid, stake: k, response: r.value, fair, truth: g.partnerMole ? zFail : '', correct: 1 - Math.abs(r.value - fair), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t,
-      detail: `naive-rate=${r3(sOf(k))}` });
-    if (showFb()) await showFeedback(`A Mole ${S.depth === 'naive' ? 'in this operation' : 'that thinks the way R does'} would sabotage here with about <b>${pct(fair)}</b> probability.${S.depth !== 'naive' && Math.abs(fair - sOf(k)) > 0.1 ? `<br><span class="small">(A reckless Mole would: ${pct(sOf(k))}. The difference is what R thinks <i>you</i> suspect.)</span>` : ''}`, Math.abs(r.value - fair) < 0.15);
+      response_scale: r.scale ?? '', detail: `naive-rate=${r3(sOf(k))}` });
+    if (showFb()) await showFeedback(`A Mole ${S.depth === 'naive' ? 'in this operation' : 'that thinks the way R does'} would sabotage here with about <b>${fmtB(fair)}</b> probability.${S.depth !== 'naive' && Math.abs(fair - sOf(k)) > 0.1 ? `<br><span class="small">(A reckless Mole would: ${pct(sOf(k))}. The difference is what R thinks <i>you</i> suspect.)</span>` : ''}`, Math.abs(r.value - fair) < 0.15);
   }
   // 2. your chip
   let y;
@@ -644,28 +671,28 @@ async function playRound() {
   const own = g.role === 'mole' ? 1 : 0;
   if (g.role === 'loyal' && S.probeSusp) {
     const ideal = idealSusp(g), pid = ++probeCounter; DA.debug.prompt = { type: 'susp', ideal };
-    const r = await askSlider(`<h2>Your suspicion</h2><p class="prompt">How likely is Agent R to be the Mole?</p>`, 'Chance R is the Mole');
+    const r = await askBelief(`<h2>Your suspicion</h2><p class="prompt">How likely is Agent R to be the Mole?</p>`, 'Chance R is the Mole');
     st.yourSusp = r.value;
-    logRow({ event: 'susp_partner', probe_id: pid, stake: k, response: r.value, ideal, truth: g.partnerMole ? 1 : 0, correct: 1 - Math.abs(r.value - ideal), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
-    if (showFb()) await showFeedback(`A perfect reasoner with your information: <b>${pct(ideal)}</b>.`, Math.abs(r.value - ideal) < 0.15);
+    logRow({ event: 'susp_partner', response_scale: r.scale ?? '', probe_id: pid, stake: k, response: r.value, ideal, truth: g.partnerMole ? 1 : 0, correct: 1 - Math.abs(r.value - ideal), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+    if (showFb()) await showFeedback(`A perfect reasoner with your information: <b>${fmtB(ideal)}</b>.`, Math.abs(r.value - ideal) < 0.15);
   }
   if (S.probeTheirs) {
     const fair = fairPartnerSusp(g), pid = ++probeCounter; DA.debug.prompt = { type: 'theirs', fair, own };
     st.fairTheirs = fair;
     const q = g.role === 'loyal' ? `If Agent R is loyal, how suspicious is R of <b>you</b>? (How likely does R think you're the Mole?)` : `How suspicious is Agent R of <b>you</b>? (How likely does R think you're the Mole?)`;
-    const r = await askSlider(`<h2>R's view of you</h2><p class="prompt">${q}</p>`, "R's suspicion of you");
+    const r = await askBelief(`<h2>R's view of you</h2><p class="prompt">${q}</p>`, "R's suspicion of you");
     st.yourTheirs = r.value;
-    logRow({ event: 'partner_susp', probe_id: pid, stake: k, response: r.value, fair, own_view: own, truth: !g.partnerMole ? pS : '', partner_susp_actual: !g.partnerMole ? pS : '', correct: 1 - Math.abs(r.value - fair), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
-    if (showFb()) await showFeedback(`Given what you could know, R's suspicion of you is about <b>${pct(fair)}</b>.${y && F && g.role === 'loyal' ? '<br><span class="small">R can\'t see your misfire — from R\'s side this failure may look like your sabotage.</span>' : ''}`, Math.abs(r.value - fair) < 0.15);
+    logRow({ event: 'partner_susp', response_scale: r.scale ?? '', probe_id: pid, stake: k, response: r.value, fair, own_view: own, truth: !g.partnerMole ? pS : '', partner_susp_actual: !g.partnerMole ? pS : '', correct: 1 - Math.abs(r.value - fair), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+    if (showFb()) await showFeedback(`Given what you could know, R's suspicion of you is about <b>${fmtB(fair)}</b>.${y && F && g.role === 'loyal' ? '<br><span class="small">R can\'t see your misfire — from R\'s side this failure may look like your sabotage.</span>' : ''}`, Math.abs(r.value - fair) < 0.15);
   }
   if (g.role === 'loyal' && S.probeHeat) {
     const fair = fairHeat(g), yourIdeal = idealSusp(g), pid = ++probeCounter; DA.debug.prompt = { type: 'heat', fair, own: st.yourSusp != null ? st.yourSusp : yourIdeal };
     st.fairHeat = fair;
-    const r = await askSlider(`<h2>R's view of your view</h2><p class="prompt">If Agent R is the Mole, how suspicious does R <b>think you are</b> of it?</p>`, 'What R thinks your suspicion of R is');
+    const r = await askBelief(`<h2>R's view of your view</h2><p class="prompt">If Agent R is the Mole, how suspicious does R <b>think you are</b> of it?</p>`, 'What R thinks your suspicion of R is');
     st.yourHeat = r.value;
-    logRow({ event: 'partner_heat', probe_id: pid, stake: k, response: r.value, fair, own_view: st.yourSusp != null ? st.yourSusp : yourIdeal, ideal: yourIdeal, truth: g.partnerMole ? actualHeat(g) : '', partner_heat_actual: g.partnerMole ? actualHeat(g) : '', correct: 1 - Math.abs(r.value - fair),
+    logRow({ event: 'partner_heat', response_scale: r.scale ?? '', probe_id: pid, stake: k, response: r.value, fair, own_view: st.yourSusp != null ? st.yourSusp : yourIdeal, ideal: yourIdeal, truth: g.partnerMole ? actualHeat(g) : '', partner_heat_actual: g.partnerMole ? actualHeat(g) : '', correct: 1 - Math.abs(r.value - fair),
       rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, detail: 'own_view = your own suspicion of R (egocentric lure)' });
-    if (showFb()) await showFeedback(`Given what you could know, a Mole R would think your suspicion of it is about <b>${pct(fair)}</b> (your actual: ${pct(st.yourSusp != null ? st.yourSusp : yourIdeal)}).${Math.abs(fair - yourIdeal) > 0.15 ? '<br><span class="small">R doesn\'t know about your misfires, so it may think you blame it for failures you know were yours.</span>' : ''}`, Math.abs(r.value - fair) < 0.15);
+    if (showFb()) await showFeedback(`Given what you could know, a Mole R would think your suspicion of it is about <b>${fmtB(fair)}</b> (your actual: ${fmtB(st.yourSusp != null ? st.yourSusp : yourIdeal)}).${Math.abs(fair - yourIdeal) > 0.15 ? '<br><span class="small">R doesn\'t know about your misfires, so it may think you blame it for failures you know were yours.</span>' : ''}`, Math.abs(r.value - fair) < 0.15);
   }
   // 5. checkpoint
   if (isCheckpoint(t, g.T)) await checkpoint();
@@ -674,13 +701,13 @@ async function playRound() {
 async function checkpoint() {
   const g = G, t = g.t;
   const botAudits = !g.partnerMole && partnerSusp(g) > S.threshold;
-  if (S.probePredict) {
+  if (S.probePredict && (t % S.predictEvery === 0 || t === g.T)) {
     const fair = fairAuditProb(g), pid = ++probeCounter; DA.debug.prompt = { type: 'audit_pred', fair };
-    const r = await askSlider(`<h2>Checkpoint</h2><p class="prompt">How likely is Agent R to <b>audit you</b> at this checkpoint?</p>`, 'Chance R audits you');
-    logRow({ event: 'audit_pred', probe_id: pid, response: r.value, fair, truth: botAudits ? 1 : 0, correct: 1 - Math.abs(r.value - fair), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+    const r = await askBelief(`<h2>Audit check</h2><p class="prompt">How likely is Agent R to <b>audit you</b> right now?</p>`, 'Chance R audits you');
+    logRow({ event: 'audit_pred', response_scale: r.scale ?? '', probe_id: pid, response: r.value, fair, truth: botAudits ? 1 : 0, correct: 1 - Math.abs(r.value - fair), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
   }
   DA.debug.prompt = { type: 'audit', p: idealSusp(g), role: g.role };
-  const r = await askButtons(`<h2>Checkpoint</h2><p class="prompt">Do you want to <b>audit</b> Agent R? Auditing reveals R's role and ends the game.</p>`, [{ label: 'No audit', key: 'n', value: 0, cls: '' }, { label: 'Audit R', key: 'a', value: 1, cls: 'fail' }]);
+  const r = await askButtons(`<h2>Audit check</h2><p class="prompt">Do you want to <b>audit</b> Agent R? Auditing reveals R's role and ends the game.</p>`, [{ label: 'No audit', key: 'n', value: 0, cls: '' }, { label: 'Audit R', key: 'a', value: 1, cls: 'fail' }]);
   const ev = evalAudit(g, r.value); g.analysis.decisions.push({ round: t, ...ev });
   logRow({ event: 'audit', response: r.value ? 'audit' : 'no', truth: g.partnerMole ? 1 : 0, ideal: g.role === 'loyal' ? idealSusp(g) : 0, opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, detail: ev.text, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
   logRow({ event: 'bot_audit', response: botAudits ? 'audit' : 'no', partner_susp_actual: !g.partnerMole ? partnerSusp(g) : '' });
@@ -696,7 +723,7 @@ async function checkpoint() {
   }
   updateTop(); renderLog();
   if (!msgs.length) msgs.push(g.t >= g.T ? 'No audits.' : 'No audits. The operation continues.');
-  await cont(`<h2>Checkpoint result</h2><p class="prompt">${msgs.join('<br>')}</p>`);
+  await cont(`<h2>Audit result</h2><p class="prompt">${msgs.join('<br>')}</p>`);
 }
 // Exactly one side wins whenever there is a Mole; two loyal agents win or lose together.
 function finishGame(outcome) {

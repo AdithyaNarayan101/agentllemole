@@ -123,3 +123,22 @@ R can't see your misfires, so after one of them R's view of you, and (if R is a 
     | 8 / 2 / 20% | 29 → 33% | 62 → 69% |
   - Games are short (about 2.4 rounds when the Agent uses the evidence), because of the vote every round.
   - The earlier "older Standard" numbers above used 5 players, no peeks, vote every 2 rounds, 10% accidents, 8 rounds.
+
+## Double Agent for two humans (Dec 2026)
+- **Why:** with a bot partner, "what does your partner believe?" can only be scored against a model. With two humans it's scored against the partner's own answer that round, which gives a model-free test of 1st-, 2nd- and 3rd-order perspective-taking.
+  - `partner_susp` vs. the loyal partner's `susp_partner` (2nd order).
+  - `partner_heat` / `mole_heat` vs. the partner's `partner_susp` (3rd order).
+- **Analyses to run:**
+  - Accuracy against the human truth vs. against the model's `fair` answer: do people track the actual person, or the normative answer?
+  - Egocentric pull (the `own_view` regressor) with human ground truth.
+  - Dyad effects: does one partner's accuracy predict the other's? Mixed models with random effects for dyad and player.
+  - Mole deception: does `blame_pred` predict when the Mole chooses to sabotage?
+- **Design choices:**
+  - Equal question counts for both roles, so waiting times don't reveal roles.
+  - Balanced game kinds (host Mole / guest Mole / no Mole), so the loyal player's prior is 0.5.
+  - Only loyal players audit.
+- **Limits:**
+  - The host's browser holds the secrets; the experimenter should host.
+  - Some networks block peer-to-peer connections.
+  - With two humans, decision grading relies on the bot model of the partner.
+- **Tests:** `tests/sim_mp.py` ran full sessions with both players on desktop (same-browser link) and over real WebRTC through a local PeerJS server with the guest on an emulated phone. The runs covered a guest pause (the round restarts for both), a dropped and rejoined guest (detected in about 10 s), and the guest ending the session. There were no errors or layout overflow, and the paired data were consistent: the chips mirror between players, the outcomes match, and each player answered 4 questions per round.

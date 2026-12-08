@@ -6,8 +6,10 @@ Small browser experiments for cognitive science, hosted on GitHub Pages. Each ta
 index.html            landing page (one card per task)
 tasks/inside-job.html Inside Job — Agents & the Mole (theory of mind in social deduction)
 tasks/double-agent.html Double Agent — two-agent trust/suspicion game (1st–3rd order ToM)
+tasks/double-agent-mp.html Double Agent for two humans online (peer to peer)
 tests/sim.py          headless simulated participant for Inside Job (Playwright)
 tests/sim_da.py       headless simulated participant for Double Agent
+tests/sim_mp.py       two simulated humans play the two-player version (pause, drop/rejoin, end early)
 analysis/             Jupyter notebooks: inside_job_analysis.ipynb, double_agent_analysis.ipynb
 data/                 put participants' *_ALL.csv files in data/inside_job/ and data/double_agent/; data/example/ has simulated sessions
 NOTES.md              hypotheses, predictions, analysis plan
@@ -147,6 +149,61 @@ Every row also has `your_chip`, `partner_chip`, `outcome`, `stake`, `score`, all
 - **As the Mole vs. a disciplined R:** a full-depth (3rd-order) player wins about 51%, a 1st-order one 16%, reckless play 0%.
 - **As loyal with a Mole R:** a 2nd-order player wins about 92%, a 0th/1st-order one about 69%.
 - **Overall:** win rates rise or stay flat with depth when depth is treated as capacity, and the step falls where the partner's own depth is reached. See NOTES.md.
+
+---
+
+## Double Agent — two players online
+
+`tasks/double-agent-mp.html` (also the **Two players online** option on `index.html`). The same game, but your partner is another person on their own device.
+
+### Connecting
+- **One player hosts:** enter an Agent ID, then choose **Standard** or **Custom** settings. The page shows a 5-letter room code and an invite link.
+- **The other joins** with the code, or by opening the link (`?join=CODE`). The host presses **Start**.
+- **Peer to peer (WebRTC via [PeerJS](https://peerjs.com)):** the library loads from jsDelivr. The free public PeerJS server only introduces the two browsers. Game data goes directly between them, and no server stores anything.
+  - **Your own signalling server:** add `?peerhost=…&peerport=…&peerpath=…&peersecure=0|1`. Invite links carry these on.
+  - **Networks that block peer-to-peer:** some strict university or corporate networks can't connect at all. If that happens, try a phone hotspot.
+- **Same-computer demo or test:** `?transport=local` links two tabs of one browser with no network.
+- **The host's browser runs the game** and holds the secrets. It sends each player only what that player may see. A determined host could read the roles in the browser's developer tools, so for studies the experimenter, or a trusted lab machine, should host.
+
+### Rules for two humans
+- **Each game is one of three kinds:** host is the Mole, guest is the Mole, or no Mole.
+  - **Balanced** (default): the three kinds come up equally often, shuffled. So when you're loyal, your partner is the Mole 50% of the time.
+  - **Random:** each game is drawn from the "chance your partner is the Mole" setting.
+- **Chips:** loyal chips misfire by accident; the Mole chooses support or sabotage for each chip.
+- **Showdown:** when failed stars reach the target, each **loyal** player decides whether to audit. Winning is as in the bot version.
+  - With a Mole: the loyal player wins by auditing it, or if the rounds run out first.
+  - With no Mole: both win unless someone audits.
+- **Practice:** one short practice game (5 rounds, random kind) with feedback.
+
+### Questions (same number for both roles, so waiting times don't give roles away)
+Each round, both players answer **one question before the chips and three after the result**.
+
+| | Loyal player | Mole |
+|---|---|---|
+| Before chips | `sab_pred`: if your partner is the Mole, will it sabotage this operation? | `blame_pred`: if you sabotage and it fails, how suspicious will your partner be of you? |
+| After, Q1 | `susp_partner`: how likely is your partner the Mole? | `audit_now`: if the showdown came now, would your partner audit you? |
+| After, Q2 | `partner_susp`: if your partner is loyal, how suspicious is it of you? | `partner_susp`: how suspicious is your partner of you? |
+| After, Q3 | `partner_heat`: if your partner is the Mole, how suspicious does it think you are of it? | `mole_heat`: how suspicious does your partner think you are of it? |
+
+**Ground truth comes from the other person's real answer** in the same round:
+- **`partner_susp`** is checked against the loyal partner's own `susp_partner`.
+- **`partner_heat`** is checked against the Mole's `partner_susp`.
+- **`mole_heat`** is checked against the loyal partner's `partner_susp`.
+- **`sab_pred`** is checked against the Mole's actual chip.
+- **`blame_pred`** is checked against the partner's suspicion after a failure you sabotaged.
+- **`audit_pred`** (asked at the showdown) is checked against the partner's actual decision.
+
+These are stored in `truth` and `partner_response`. The single-player game's Bayesian model still supplies reference answers (`fair`, `ideal`) and grades decisions (`opt_*`), with the human partner treated as if it reasoned like the model.
+
+### Pause, dropouts, ending
+- **Pause:** either player can pause (⏸ or P), and a hidden tab pauses too. The game pauses for both, and the current round restarts for both (`round_restart`; the rows of the abandoned attempt get `aborted = 1`).
+- **Dropouts:** if a player's connection drops (no contact for about 9 seconds), the game pauses and logs `disconnect`. The guest can rejoin with the same Agent ID and code (`reconnect`), and either player resumes. If the host drops, the guest can download the data it has received so far.
+- **Ending early:** either player can end the session for both, after a confirmation.
+
+### Data
+- **The host records every row for both players,** with columns `player` (host/guest), `participant`, and `partner_id`. Timing columns (`rt_ms`, `onset_*`, `response_t`) are measured on that player's own device; `clock` says which.
+- **After every game, both devices download the paired CSV** (`doubleagent-pair_<ID>_<session>_gameN.csv`), and both download `_ALL.csv` at the end, plus a localStorage backup.
+- **Other columns:** `game_type` (host_mole / guest_mole / no_mole) and `transport`.
 
 ---
 

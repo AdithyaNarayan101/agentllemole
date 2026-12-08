@@ -500,7 +500,7 @@ function landingScreen() {
       <button class="hqopt" id="quickBtn"><span class="tag">STANDARD</span><span class="h">Standard operation</span><span class="d">${S.nGames} games · ${S.rounds} rounds · showdown at ${S.target}★ failed</span><span class="go">Begin briefing →${isTouch ? '' : '<kbd>Enter</kbd>'}</span></button>
       <button class="hqopt alt" id="customBtn"><span class="tag">CLEARANCE REQUIRED</span><span class="h">Custom operation</span><span class="d">Set rounds, stakes, accident and sabotage rates, partner reasoning, payoffs, questions…</span><span class="go">Open mission file →</span></button>
     </div>
-    <div class="hqfoot"><a href="double-agent-mp.html" style="color:#8a94a1">Two players online →</a> &nbsp;·&nbsp; <a href="inside-job.html" style="color:#8a94a1">Inside Job (team game) →</a> &nbsp;·&nbsp; CLASSIFIED · Nothing is uploaded</div></div>`;
+    <div class="hqfoot"><a href="double-agent-duo.html" style="color:#8a94a1">Two players, one device →</a> &nbsp;·&nbsp; <a href="inside-job.html" style="color:#8a94a1">Inside Job (team game) →</a> &nbsp;·&nbsp; CLASSIFIED · Nothing is uploaded</div></div>`;
   const pidIn = $('#l_pid'); pidIn.value = S.pid || '';
   const quick = () => { S = { ...DEFAULTS, ...PRESET_STANDARD, pid: pidIn.value.trim() }; PRESET = 'standard'; launch(); };
   $('#quickBtn').onclick = quick;

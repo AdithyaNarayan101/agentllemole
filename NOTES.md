@@ -124,21 +124,23 @@ R can't see your misfires, so after one of them R's view of you, and (if R is a 
   - Games are short (about 2.4 rounds when the Agent uses the evidence), because of the vote every round.
   - The earlier "older Standard" numbers above used 5 players, no peeks, vote every 2 rounds, 10% accidents, 8 rounds.
 
-## Double Agent for two humans (Dec 2026)
-- **Why:** with a bot partner, "what does your partner believe?" can only be scored against a model. With two humans it's scored against the partner's own answer that round, which gives a model-free test of 1st-, 2nd- and 3rd-order perspective-taking.
-  - `partner_susp` vs. the loyal partner's `susp_partner` (2nd order).
-  - `partner_heat` / `mole_heat` vs. the partner's `partner_susp` (3rd order).
-- **Analyses to run:**
-  - Accuracy against the human truth vs. against the model's `fair` answer: do people track the actual person, or the normative answer?
-  - Egocentric pull (the `own_view` regressor) with human ground truth.
-  - Dyad effects: does one partner's accuracy predict the other's? Mixed models with random effects for dyad and player.
-  - Mole deception: does `blame_pred` predict when the Mole chooses to sabotage?
+## Double Agent, pass and play (Dec 2026)
+- **Why two humans:** answers about "what your partner believes" can be scored against the partner's own answer about the same operation, a model-free test of 2nd- and 3rd-order perspective-taking. The model's `fair` answer is kept alongside, so you can ask whether people track the person or the normative answer.
+- **Why one device:** no network, no third parties, nothing uploaded. Privacy rests on handover screens and players looking away. That suits lab sessions with an experimenter present.
 - **Design choices:**
-  - Equal question counts for both roles, so waiting times don't reveal roles.
-  - Balanced game kinds (host Mole / guest Mole / no Mole), so the loyal player's prior is 0.5.
-  - Only loyal players audit.
-- **Limits:**
-  - The host's browser holds the secrets; the experimenter should host.
-  - Some networks block peer-to-peer connections.
-  - With two humans, decision grading relies on the bot model of the partner.
-- **Tests:** `tests/sim_mp.py` ran full sessions with both players on desktop (same-browser link) and over real WebRTC through a local PeerJS server with the guest on an emulated phone. The runs covered a guest pause (the round restarts for both), a dropped and rejoined guest (detected in about 10 s), and the guest ending the session. There were no errors or layout overflow, and the paired data were consistent: the chips mirror between players, the outcomes match, and each player answered 4 questions per round.
+  - One private turn per player per round (last result's questions, then the next chip), alternating who goes first.
+  - Identical screens for both roles.
+  - Practice feedback from the model only.
+  - Roles shown only at game end.
+- **Tests:** `tests/sim_duo.py` played full sessions on desktop and on an emulated phone, with a pause. It found no role or chip shown on any shared screen, no board on handover screens, and equal numbers of private screens per round for both players (apart from the restarted round). The paired outcomes were consistent, there was no layout overflow, and there were about 3 handovers per round plus about 4 per game.
+- **Analyses to run:**
+  - Accuracy vs. the partner's real answers vs. the model.
+  - Egocentric pull (`own_view`).
+  - Dyad effects: mixed models with random effects for pair and player.
+  - Whether `blame_pred` predicts the Mole's sabotage.
+  - Handover times as a check on engagement.
+- **Ideas on hold (from the simulations):**
+  - A "both Moles" game kind, where Moles must convince a loyal partner they're clean but convince a Mole partner they're a Mole. Simulation: it works only if a wrongful audit is costly (loyal players audit at about 80% certainty, e.g. a wrongful audit costs about 6 times a missed Mole). Then Moles sabotage about half the time, hiding wins about 40%, and level-2 Moles find their ally 20–40 points more often than level-1 Moles.
+  - Claims after failures.
+  - Stings: loyal players choosing to fail.
+

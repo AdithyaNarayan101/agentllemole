@@ -6,10 +6,10 @@ Small browser experiments for cognitive science, hosted on GitHub Pages. Each ta
 index.html            landing page (one card per task)
 tasks/inside-job.html Inside Job — Agents & the Mole (theory of mind in social deduction)
 tasks/double-agent.html Double Agent — two-agent trust/suspicion game (1st–3rd order ToM)
-tasks/double-agent-mp.html Double Agent for two humans online (peer to peer)
+tasks/double-agent-duo.html Double Agent for two people on one device (pass and play)
 tests/sim.py          headless simulated participant for Inside Job (Playwright)
 tests/sim_da.py       headless simulated participant for Double Agent
-tests/sim_mp.py       two simulated humans play the two-player version (pause, drop/rejoin, end early)
+tests/sim_duo.py      two simulated people share one device (privacy checks, equal turns, pause)
 analysis/             Jupyter notebooks: inside_job_analysis.ipynb, double_agent_analysis.ipynb
 data/                 put participants' *_ALL.csv files in data/inside_job/ and data/double_agent/; data/example/ has simulated sessions
 NOTES.md              hypotheses, predictions, analysis plan
@@ -152,58 +152,48 @@ Every row also has `your_chip`, `partner_chip`, `outcome`, `stake`, `score`, all
 
 ---
 
-## Double Agent — two players online
+## Double Agent — pass and play (two people, one device)
 
-`tasks/double-agent-mp.html` (also the **Two players online** option on `index.html`). The same game, but your partner is another person on their own device.
+`tasks/double-agent-duo.html` (also **Pass and play** on `index.html`). The same game for two people sharing one device. There's no network: everything stays in the browser, as in the other tasks.
 
-### Connecting
-- **One player hosts:** enter an Agent ID, then choose **Standard** or **Custom** settings. The page shows a 5-letter room code and an invite link.
-- **The other joins** with the code, or by opening the link (`?join=CODE`). The host presses **Start**.
-- **Peer to peer (WebRTC via [PeerJS](https://peerjs.com)):** the library loads from jsDelivr. The free public PeerJS server only introduces the two browsers. Game data goes directly between them, and no server stores anything.
-  - **Your own signalling server:** add `?peerhost=…&peerport=…&peerpath=…&peersecure=0|1`. Invite links carry these on.
-  - **Networks that block peer-to-peer:** some strict university or corporate networks can't connect at all. If that happens, try a phone hotspot.
-- **Same-computer demo or test:** `?transport=local` links two tabs of one browser with no network.
-- **The host's browser runs the game** and holds the secrets. It sends each player only what that player may see. A determined host could read the roles in the browser's developer tools, so for studies the experimenter, or a trusted lab machine, should host.
+### Setup
+- Enter an ID for **Player A** and **Player B**, then choose **Standard** (6 games, 9 rounds, showdown at 5★) or **Custom**.
+- Custom adds: who can be the Mole (**balanced**: A Mole / B Mole / no Mole equally often, shuffled, or **random** from a set chance), the accident rate, the target, questions on or off, and the practice game.
 
-### Rules for two humans
-- **Each game is one of three kinds:** host is the Mole, guest is the Mole, or no Mole.
-  - **Balanced** (default): the three kinds come up equally often, shuffled. So when you're loyal, your partner is the Mole 50% of the time.
-  - **Random:** each game is drawn from the "chance your partner is the Mole" setting.
-- **Chips:** loyal chips misfire by accident; the Mole chooses support or sabotage for each chip.
-- **Showdown:** when failed stars reach the target, each **loyal** player decides whether to audit. Winning is as in the bot version.
-  - With a Mole: the loyal player wins by auditing it, or if the rounds run out first.
-  - With no Mole: both win unless someone audits.
-- **Practice:** one short practice game (5 rounds, random kind) with feedback.
+### Keeping secrets on a shared screen
+- **Private turns** (🔒): role cards, chips, questions and showdown decisions. Before each one, a handover screen asks for the device to go to the named player, tells the other to look away, and waits for the new holder to tap *"I'm …: show my screen"*.
+- **Shared screens** (👀): instructions, each operation's result, and game results. They never show roles or chips; roles are revealed only at the end of each game.
+- **One private turn per player per round:** questions about the last result, then this round's question and chip. The turn order alternates each round (A first, then B first). A round costs about **3 handovers**, plus one final private turn per game for the last questions and any showdown decision.
+- **The same screens for both roles,** including the showdown (the Mole gets a matching "you don't audit" screen). So how long a partner's turn takes doesn't reveal their role.
+- **Practice feedback uses the reference model only:** showing the partner's real answers mid-game would leak private information. The comparison with the partner's actual answers appears in the private debriefs at the end.
 
-### Questions (same number for both roles, so waiting times don't give roles away)
-Each round, both players answer **one question before the chips and three after the result**.
+### Rules and questions
+These are the same for both players. Loyal chips misfire by accident; the Mole chooses support or sabotage. At the showdown each loyal player may audit. With a Mole, one side wins; with no Mole, both win unless someone audits.
 
 | | Loyal player | Mole |
 |---|---|---|
-| Before chips | `sab_pred`: if your partner is the Mole, will it sabotage this operation? | `blame_pred`: if you sabotage and it fails, how suspicious will your partner be of you? |
-| After, Q1 | `susp_partner`: how likely is your partner the Mole? | `audit_now`: if the showdown came now, would your partner audit you? |
-| After, Q2 | `partner_susp`: if your partner is loyal, how suspicious is it of you? | `partner_susp`: how suspicious is your partner of you? |
-| After, Q3 | `partner_heat`: if your partner is the Mole, how suspicious does it think you are of it? | `mole_heat`: how suspicious does your partner think you are of it? |
+| Before the chip | `sab_pred`: if your partner is the Mole, will it sabotage this operation? | `blame_pred`: if you sabotage and it fails, how suspicious will your partner be of you? |
+| After a result, Q1 | `susp_partner`: how likely is your partner the Mole? | `audit_now`: if the showdown came now, would your partner audit you? |
+| After a result, Q2 | `partner_susp`: if your partner is loyal, how suspicious is it of you? | `partner_susp`: how suspicious is your partner of you? |
+| After a result, Q3 | `partner_heat`: if your partner is the Mole, how suspicious does it think you are of it? | `mole_heat`: how suspicious does your partner think you are of it? |
 
-**Ground truth comes from the other person's real answer** in the same round:
-- **`partner_susp`** is checked against the loyal partner's own `susp_partner`.
+**Ground truth (`truth`, `partner_response`) comes from the other person's answer about the same operation:**
+- **`partner_susp`** is checked against the loyal partner's `susp_partner`.
 - **`partner_heat`** is checked against the Mole's `partner_susp`.
 - **`mole_heat`** is checked against the loyal partner's `partner_susp`.
-- **`sab_pred`** is checked against the Mole's actual chip.
+- **`sab_pred`** is checked against the Mole's chip.
 - **`blame_pred`** is checked against the partner's suspicion after a failure you sabotaged.
-- **`audit_pred`** (asked at the showdown) is checked against the partner's actual decision.
+- **`audit_pred`** is checked against the partner's actual showdown decision.
 
-These are stored in `truth` and `partner_response`. The single-player game's Bayesian model still supplies reference answers (`fair`, `ideal`) and grades decisions (`opt_*`), with the human partner treated as if it reasoned like the model.
-
-### Pause, dropouts, ending
-- **Pause:** either player can pause (⏸ or P), and a hidden tab pauses too. The game pauses for both, and the current round restarts for both (`round_restart`; the rows of the abandoned attempt get `aborted = 1`).
-- **Dropouts:** if a player's connection drops (no contact for about 9 seconds), the game pauses and logs `disconnect`. The guest can rejoin with the same Agent ID and code (`reconnect`), and either player resumes. If the host drops, the guest can download the data it has received so far.
-- **Ending early:** either player can end the session for both, after a confirmation.
+The `round` column gives the operation an answer is *about*. The bot game's Bayesian model still supplies reference answers (`fair`, `ideal`) and decision grades (`opt_*`).
 
 ### Data
-- **The host records every row for both players,** with columns `player` (host/guest), `participant`, and `partner_id`. Timing columns (`rt_ms`, `onset_*`, `response_t`) are measured on that player's own device; `clock` says which.
-- **After every game, both devices download the paired CSV** (`doubleagent-pair_<ID>_<session>_gameN.csv`), and both download `_ALL.csv` at the end, plus a localStorage backup.
-- **Other columns:** `game_type` (host_mole / guest_mole / no_mole) and `transport`.
+- **One paired file per game** (`doubleagent-duo_<A>_<B>_<session>_gameN.csv`), plus `_ALL.csv` and a localStorage backup.
+- **Every row has `player` (A/B/both), `participant` and `partner_id`.**
+- **`handover` rows** record how long each handover took. `game_type` is A_mole / B_mole / no_mole.
+
+### Pause and ending
+P or ⏸ pauses, as does hiding the tab. The current round restarts from its beginning, with a handover first because both players may have seen the pause screen. **End** ends the session and saves the data.
 
 ---
 

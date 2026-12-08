@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Double Agent — pass and play</title>
+<style>
+
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2230;--muted:#6b7280;--line:#e2e5ea;--accent:#2f6fed;--pass:#1f9d55;--fail:#d64545;--gold:#c08a00;--sel:#2f6fed22}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;min-height:100dvh}
+button{font:inherit}
+#app{max-width:900px;margin:0 auto;padding:8px 12px calc(16px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0}
+h1{font-size:1.45rem;margin:.2em 0 .4em}h2{font-size:1.15rem;margin:.2em 0 .5em}
+.muted{color:var(--muted)}.small{font-size:.85rem}
+.btn{appearance:none;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 18px;min-height:48px;cursor:pointer;color:var(--ink);font-weight:600;touch-action:manipulation}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pass{background:var(--pass);border-color:var(--pass);color:#fff}
+.btn.fail{background:var(--fail);border-color:var(--fail);color:#fff}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.sm{padding:6px 12px;min-height:36px;font-size:.9rem}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btnrow .btn{flex:1 1 140px}
+kbd{font:600 .75rem ui-monospace,monospace;border:1px solid #cfd4db;border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fafbfc;color:#444;margin-left:6px}
+.touch kbd{display:none}
+/* setup */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.9rem;font-weight:600}
+label.f span.h{font-weight:400;color:var(--muted);font-size:.8rem}
+input[type=text],input[type=number],select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:42px}
+label.tg{display:flex;align-items:center;gap:10px;font-size:.95rem;min-height:42px}
+label.tg input{width:22px;height:22px}
+/* top bar */
+#top{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 4px}
+#topRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#counter{font-weight:700;font-size:.95rem;flex:1 1 auto}
+#failTrack{display:flex;gap:4px;align-items:center;font-size:.8rem;color:var(--muted)}
+.ft{width:16px;height:16px;border-radius:50%;border:2px solid var(--fail)}
+.ft.on{background:var(--fail)}
+#prog{height:6px;background:#e6e9ee;border-radius:4px;overflow:hidden;margin-top:6px}
+#progFill{height:100%;width:0;background:var(--accent);transition:width .3s}
+/* game layout */
+#game{display:grid;grid-template-columns:1fr;grid-template-areas:"board" "panel" "hist";gap:8px}
+#boardCard{grid-area:board}#panel{grid-area:panel}#histCard{grid-area:hist}
+#game .card{margin:0}
+@media (min-width:760px),(orientation:landscape) and (min-width:600px){#game{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"board panel" "hist panel";align-items:start}}
+
+#board{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tok{width:76px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;border:2px solid transparent;background:transparent;cursor:default;position:relative;touch-action:manipulation;color:var(--ink)}
+.tok .av{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.25rem;box-shadow:0 1px 2px #0002}
+.tok .nm{font-size:.8rem;font-weight:600;white-space:nowrap}
+.tok .bd{font-size:.7rem;min-height:1em;color:var(--muted);white-space:nowrap}
+.tok.team{border-color:#2f6fed55;background:#2f6fed10}
+.tok.out{opacity:.38}
+.tok.out .av{filter:grayscale(1)}
+.tok.selectable{cursor:pointer;border-color:var(--line);background:#fff}
+.tok.selected{border-color:var(--accent);background:var(--sel)}
+.tok .crown{position:absolute;top:-2px;right:8px;font-size:1rem}
+.tok .vote{position:absolute;top:2px;left:4px;font-size:.7rem;background:#fff;border:1px solid var(--line);border-radius:8px;padding:0 4px}
+#chips{display:flex;gap:10px;justify-content:center;min-height:64px;align-items:center;margin:4px 0}
+.chip{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:800;color:#fff;background:#9aa3af;border:3px solid #fff;box-shadow:0 1px 3px #0003}
+.chip.p{background:var(--pass)}.chip.f{background:var(--fail)}
+#resultLine{text-align:center;font-weight:700;min-height:1.4em}
+#panel h2{margin-top:0}
+#panel .prompt{font-size:1.05rem}
+.hist{width:100%;border-collapse:collapse;font-size:.85rem}
+.hist th,.hist td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+.hist td.f{color:var(--fail);font-weight:700;white-space:nowrap}.hist td.p{color:var(--pass);font-weight:700;white-space:nowrap}
+.sl{margin:10px 0}
+.sl .lab{display:flex;justify-content:space-between;font-size:.9rem;font-weight:600}
+.sl input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
+.sl.untouched input[type=range]::-webkit-slider-thumb{opacity:0}
+.sl.untouched input[type=range]::-moz-range-thumb{opacity:0}
+.sl .ends{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+.fb{margin-top:8px;padding:8px 10px;border-radius:10px;background:#eef4ff;font-size:.9rem}
+.fb.good{background:#e8f6ee}.fb.bad{background:#fdeeee}
+.rolecard{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:.85rem}
+.role-agent{background:#e7efff;color:#1d4ed8}.role-mole{background:#fde8e8;color:#b91c1c}
+.rk{display:flex;align-items:center;gap:10px;margin:6px 0;padding:4px 6px;border-radius:10px;border:2px solid transparent}
+.rk.active{border-color:#2f6fed55;background:#2f6fed0a}
+.rk .who{display:flex;align-items:center;gap:6px;min-width:64px;font-weight:700}
+.rk .mini{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.85rem;font-weight:800}
+.rkb{display:flex;gap:5px;flex-wrap:wrap}
+.rkb button{min-width:42px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer;color:var(--ink);touch-action:manipulation}
+.rkb button[disabled]{cursor:default;opacity:.75}
+.rkb button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.rkline{margin-top:8px;font-weight:700;font-size:1rem}
+.verdict{font-weight:700;white-space:nowrap}.v-good{color:var(--pass)}.v-ok{color:var(--gold)}.v-bad{color:var(--fail)}
+details.deb{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0;background:#fff}
+details.deb summary{cursor:pointer;font-weight:700}
+.tscroll{overflow-x:auto}
+table.sum td.rs{white-space:nowrap}
+#overlay{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#overlay .card{max-width:420px;width:100%;text-align:center}
+table.sum{border-collapse:collapse;width:100%;font-size:.9rem}
+table.sum th,table.sum td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+.plot{width:100%;max-width:440px;height:auto;display:block;margin:6px auto}
+.hidden{display:none!important}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:.8rem;margin:2px}
+.ins p{margin:.5em 0}
+.ins .demo{display:flex;gap:8px;align-items:center;justify-content:center;margin:10px 0}
+@media (max-width:560px){.tok{width:64px;padding:4px 1px}.tok .av{width:40px;height:40px;font-size:1.05rem}.chip{width:44px;height:44px;font-size:1.3rem}#chips{min-height:48px;margin:2px 0}
+ #topRow .btn.sm{padding:4px 10px;min-height:34px}#counter{font-size:.85rem}.sl{margin:4px 0}.sl input[type=range]{height:30px}#app{padding-left:8px;padding-right:8px}}
+@media (max-height:500px){#top{position:static}.tok .av{width:36px;height:36px;font-size:1rem}.tok{width:58px;padding:2px}.tok .nm{font-size:.72rem}.chip{width:38px;height:38px;font-size:1.1rem}#chips{min-height:40px;margin:2px 0}
+ .card{padding:10px}#panel h2{font-size:1rem;margin-bottom:.2em}.btn{min-height:44px;padding:8px 14px}.sl{margin:2px 0}.sl input[type=range]{height:28px}}
+@media (orientation:landscape) and (min-width:600px){#panel{position:sticky;top:6px}}
+
+/* ---- HQ landing (agency theme) ---- */
+body.hq{background:#07080a;color:#e7eaee}
+body.hq #app{max-width:760px}
+.hqwrap{min-height:calc(100dvh - 24px);display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 6px;
+  background:radial-gradient(ellipse at 50% 0%,#1b2029 0%,#07080a 62%);border-radius:16px}
+.hqtop{width:100%;display:flex;justify-content:space-between;font:600 .72rem/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#7d8794;border-bottom:1px solid #222831;padding:4px 4px 10px}
+.shades{margin:26px 0 6px;filter:drop-shadow(0 6px 18px #0009)}
+.hqtitle{font:900 clamp(2.4rem,9vw,3.8rem)/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.32em;margin:6px 0 4px;padding-left:.32em;color:#f3f5f8}
+.hqsub{font:600 .95rem/1.3 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#aab3bf;margin-bottom:12px}
+.hqsub b{color:#ff5a5a}
+.hqbrief{max-width:520px;color:#c3cad3;font-size:.98rem;margin:4px auto 16px}
+.hqid{font:700 .75rem ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#8a94a1;display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.hqid input{background:#0f1217;border:1px solid #2c333d;color:#f1f3f6;border-radius:8px;padding:8px 10px;font:600 1rem ui-monospace,Menlo,monospace;width:150px;min-height:40px}
+.hqopts{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+@media (max-width:560px){.hqopts{grid-template-columns:1fr}}
+.hqopt{appearance:none;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:18px 18px 16px;border-radius:14px;border:1px solid #39414c;
+  background:linear-gradient(180deg,#151a21,#0d1015);color:#e9ecf0;font:inherit;min-height:150px;transition:border-color .15s,transform .1s;touch-action:manipulation}
+.hqopt:hover,.hqopt.pick{border-color:#c8ced6}.hqopt.pick{box-shadow:0 0 0 3px #c8ced633}.hqopt:active{transform:translateY(1px)}
+.hqopt .tag{font:700 .68rem ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#0b0d10;background:#d9dde3;align-self:flex-start;padding:3px 7px;border-radius:4px}
+.hqopt.alt .tag{background:transparent;color:#ff6b6b;border:1px solid #ff6b6b}
+.hqopt .h{font-size:1.25rem;font-weight:800;letter-spacing:.02em}
+.hqopt .d{font-size:.88rem;color:#9aa4b1;flex:1}
+.hqopt .go{font:700 .85rem ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#f3f5f8}
+.hqopt kbd{background:#1d232c;color:#c3cad3;border-color:#3a424e}
+.hqfoot{margin-top:auto;padding-top:22px;font:600 .68rem ui-monospace,Menlo,monospace;letter-spacing:.22em;color:#59626e}
+.stamp{display:inline-block;font:800 .7rem ui-monospace,Menlo,monospace;letter-spacing:.22em;color:#b91c1c;border:2px solid #b91c1c;border-radius:4px;padding:2px 8px;transform:rotate(-2deg);margin-bottom:6px}
+@media (max-height:500px){.shades{margin:6px 0 0}.shades svg{width:130px}.hqopt{min-height:110px;padding:12px}.hqbrief{margin-bottom:8px}}
+
+/* ---- Double Agent specifics ---- */
+.scale{margin:10px 0}.scale .lab{font-weight:600;font-size:.9rem;margin-bottom:8px}
+.dots{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.dot{aspect-ratio:1;border-radius:50%;border:2px solid var(--line);background:#fff;font-weight:800;font-size:1rem;color:var(--ink);cursor:pointer;min-width:0;padding:0;touch-action:manipulation}
+.dot.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dot[disabled]{cursor:default;opacity:.75}
+.scale .ends{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-top:6px}
+@media (max-width:560px){#score .lbl{display:none}#score{font-size:.85rem}#counter{font-size:.8rem}#topRow{gap:6px}}
+@media (max-width:420px){.dots{grid-template-columns:repeat(5,1fr);gap:8px}.dot{font-size:1.05rem}}
+.duo{display:flex;justify-content:center;align-items:center;gap:22px;flex-wrap:wrap}
+.agent{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:96px}
+.agent .av{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.4rem;box-shadow:0 1px 3px #0003}
+.agent .nm{font-weight:700;font-size:.9rem}
+.op{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:120px}
+.stake{font-weight:800;letter-spacing:.06em;font-size:.95rem}
+.stake .star{color:#c08a00}.stake .off{color:#d6dae0}
+.result{width:64px;height:64px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900;color:#fff;background:#9aa3af}
+.result.ok{background:var(--pass)}.result.bad{background:var(--fail)}
+#score{font-weight:700;font-size:.9rem}
+.mychip{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;vertical-align:middle;margin:0 6px}
+.mychip.p{background:var(--pass)}.mychip.f{background:var(--fail)}
+@media (max-width:560px){.agent .av{width:48px;height:48px;font-size:1.1rem}.result{width:52px;height:52px;font-size:1.6rem}.duo{gap:12px}}
+@media (max-height:500px){.agent .av{width:40px;height:40px}.result{width:44px;height:44px;font-size:1.3rem}}
+.handover{text-align:center;padding:10px 0}.handover .big{display:flex;justify-content:center;margin-bottom:6px;font-size:2.4rem}.handover .big .av{width:72px;height:72px;font-size:2rem;border-radius:50%;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.card.handover .btnrow .btn{width:100%}
+.hqids{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+@media (max-width:520px){.hqtop span:last-child{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top" class="hidden">
+    <div id="topRow">
+      <div id="counter">—</div>
+      <div id="score"></div>
+      <button class="btn sm" id="pauseBtn" title="Pause (P)">⏸ Pause<kbd>P</kbd></button>
+      <button class="btn sm" id="endBtn">End</button>
+    </div>
+    <div id="prog"><div id="progFill"></div></div>
+  </div>
+  <div id="screen"></div>
+</div>
+<div id="overlay"><div class="card" id="overlayCard"></div></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Double Agent — PASS AND PLAY: two people, one device.
+   Private turns are separated by handover screens ("pass the device to B; A, look away").
+   Public moments (instructions, each operation's result, the showdown announcement, game results)
+   are shown once on a shared screen that holds no roles and no chips.
+   Each game is one of: A is the Mole, B is the Mole, no Mole. Loyal chips misfire by accident; the Mole
+   chooses support / sabotage. At the showdown each LOYAL player may audit the other. Both roles get the same
+   private turns and the same number of questions, so turn lengths don't reveal roles.
+   Answers are scored against the partner's REAL answers in the same round, and against the Bayesian
+   model of the single-player game ("fair" / "ideal" columns).
+   ===================================================================== */
+const VERSION = 'double-agent-duo-0.1.0';
+const QS = new URLSearchParams(location.search);
+const FAST = QS.has('fast');
+const dur = ms => FAST ? Math.min(ms, 25) : ms;
+const DA = window.DA = { debug: {} };
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+if (isTouch) document.documentElement.classList.add('touch');
+
+const DEFAULTS = {
+  pidA: '', pidB: '', nGames: 6, rounds: 9, stakesOn: true, accident: 0.10, s1: 0.3, s2: 0.6, s3: 0.9,
+  threshold: 0.5, margins: '-0.15, 0, 0.15', prior: 0.5, depth: 'strategic', roleMode: 'balanced',
+  probes: true, answerScale: 'ten', practice: true, feedback: false, target: 5, seed: ''
+};
+let S = { ...DEFAULTS }, PRESET = 'custom';
+const YOU_C = '#374151', PART_C = '#2a9d8f', A_C = '#3a5ba0', B_C = '#b5653a';
+
+/* ---------------- RNG ---------------- */
+function makeRng(seed) { let s = seed >>> 0; return { next() { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, get state() { return s; }, set state(v) { s = v | 0; } }; }
+let rng = makeRng(1);
+
+/* ---------------- Model (same as the single-player game; used for reference answers and grading) ---------------- */
+/* ---------------- Model ---------------- */
+const clampP = p => Math.min(1 - 1e-6, Math.max(1e-6, +p));
+const E = () => clampP(S.accident);
+const sOf = k => clampP([0, S.s1, S.s2, S.s3][k]);
+// heat: from the Mole's own view, the expected (naive) suspicion its loyal partner has of it.
+// rs: [{k, F, m}] (m = Mole's chip). The partner's chip is unknown to the Mole only when F=1 and m=1.
+function heatFromMoleView(rs, prior = S.prior) {
+  const amb = []; rs.forEach((r, i) => { if (r.F && r.m === 1) amb.push(i); });
+  const e = E(); let tot = 0;
+  const n = Math.min(amb.length, 12);
+  for (let mask = 0; mask < (1 << n); mask++) {
+    let w = 1, lm = prior, ll = 1 - prior;
+    rs.forEach((r, i) => {
+      let o;                                   // the loyal partner's chip
+      if (!r.F) o = 0; else if (r.m === 0) o = 1; else { const j = amb.indexOf(i); o = j < n ? (mask >> j) & 1 : 0; w *= o ? e : 1 - e; }
+      // partner's naive update about the Mole
+      if (!r.F) { lm *= 1 - sOf(r.k); ll *= 1 - e; } else if (o === 0) { lm *= sOf(r.k); ll *= e; }
+    });
+    tot += w * lm / (lm + ll);
+  }
+  return tot;
+}
+// strategic Mole: sabotage at the stake rate only if a failure now keeps the partner's (expected) suspicion
+// safely under the audit line; otherwise lie low (fail only by accident, like a loyal agent)
+// Moles differ in nerve: each disciplined Mole has a hidden safety margin (drawn per game from MARGINS);
+// everyone reasons over that mix, so a failure stays informative even when most Moles would lie low.
+let MARGINS = [-0.1, 0.1, 0.3];
+function parseMargins() { const m = String(S.margins).split(/[ ,;]+/).map(Number).filter(Number.isFinite); MARGINS = m.length ? m : [0.1]; }
+function stratFailProb(past, k, margin) {
+  const h = heatFromMoleView(past.concat([{ k, F: 1, m: 1 }]));
+  return h < S.threshold - margin ? sOf(k) : E();
+}
+function failProb(model, past, k, margin) { return model === 'flat' ? clampP((S.s1 + S.s2 + S.s3) / 3) : model === 'naive' || margin === 'reckless' ? sOf(k) : stratFailProb(past, k, margin); }
+// a wary partner judging YOU allows for every kind of Mole, reckless included (a human might play any way)
+const typesOf = (model, aboutHuman = false) => model !== 'strategic' ? [null] : aboutHuman ? MARGINS.concat(['reckless']) : MARGINS;
+// observer `obs` ('y' you | 'z' partner) infers whether the OTHER side is the Mole.
+// The other's chip is unknown to obs only when F=1 and obs's own chip failed. Exact enumeration.
+function enumOther(rounds, obs) {
+  const amb = []; rounds.forEach((r, i) => { if (r.F && r[obs] === 1) amb.push(i); });
+  const n = Math.min(amb.length, 12), out = [];
+  for (let mask = 0; mask < (1 << n); mask++) out.push(rounds.map((r, i) => !r.F ? 0 : (r[obs] === 0 ? 1 : ((mask >> amb.indexOf(i)) & 1))));
+  return out;
+}
+function seqLik(rounds, x, model, margin) {   // P(other's chip history x | other is a Mole with this nerve) and | loyal
+  let lm = 1, ll = 1; const past = [], e = E();
+  rounds.forEach((r, i) => { const pf = failProb(model, past, r.k, margin); lm *= x[i] ? pf : 1 - pf; ll *= x[i] ? e : 1 - e; past.push({ k: r.k, F: r.F, m: x[i] }); });
+  return { lm, ll };
+}
+function seqLikMix(rounds, x, model, aboutHuman = false) {   // averaged over Mole types (equal prior)
+  const T = typesOf(model, aboutHuman); let lm = 0, ll = 0;
+  for (const m of T) { const r = seqLik(rounds, x, model, m); lm += r.lm / T.length; ll = r.ll; }
+  return { lm, ll };
+}
+function postAbout(rounds, obs, model, prior = S.prior) {
+  let Lm = 0, Ll = 0;
+  for (const x of enumOther(rounds, obs)) { const { lm, ll } = seqLikMix(rounds, x, model, obs === 'z'); Lm += lm; Ll += ll; }
+  const num = prior * Lm, den = num + (1 - prior) * Ll; return den > 0 ? num / den : prior;
+}
+const botModel = () => S.depth === 'naive' ? 'naive' : 'strategic';   // the model a loyal bot assumes for a Mole
+// loyal partner's actual suspicion of you
+const partnerSusp = g => postAbout(g.rounds, 'z', botModel());
+// your ideal suspicion of the partner (only meaningful when you're loyal)
+const idealSusp = g => g.role === 'mole' ? 0 : postAbout(g.rounds, 'y', S.depth === 'naive' ? 'naive' : 'strategic');
+// histories of the partner's chips consistent with what YOU saw (and, if a Mole, its nerve), weighted
+function partnerHistories(rounds, asMole) {
+  const H = []; let tot = 0; const model = S.depth === 'naive' ? 'naive' : 'strategic';
+  for (const x of enumOther(rounds, 'y')) {
+    if (asMole) for (const m of typesOf(model)) { const w = seqLik(rounds, x, model, m).lm; if (w > 0) { H.push({ x, w, m }); tot += w; } }
+    else { const w = seqLik(rounds, x, model, 0).ll; if (w > 0) { H.push({ x, w }); tot += w; } }
+  }
+  H.forEach(h => h.w /= tot); return H;
+}
+const withZ = (rounds, x) => rounds.map((r, i) => ({ ...r, z: x[i] }));
+// FAIR answers (averaged over what you cannot see)
+function fairPartnerSusp(g, extra = null) {           // "if your partner is loyal, how suspicious is it of you?"
+  const rs = extra ? g.rounds.concat([extra]) : g.rounds;
+  let v = 0; for (const h of partnerHistories(rs, false)) v += h.w * postAbout(withZ(rs, h.x), 'z', botModel()); return v;
+}
+function fairAuditProb(g, extra = null) {             // P(partner audits you at this checkpoint | your info)
+  const rs = extra ? g.rounds.concat([extra]) : g.rounds; let v = 0;
+  for (const h of partnerHistories(rs, false)) v += h.w * (postAbout(withZ(rs, h.x), 'z', botModel()) > S.threshold ? 1 : 0);
+  return v * (1 - idealSusp(g));                      // a Mole partner never audits
+}
+function fairHeat(g) {                                // "if your partner is the Mole, how suspicious does it think you are of it?"
+  let v = 0; for (const h of partnerHistories(g.rounds, true)) v += h.w * heatFromMoleView(g.rounds.map((r, i) => ({ k: r.k, F: r.F, m: h.x[i] })));
+  return v;
+}
+function fairSabotage(g, k) {                         // "if your partner is the Mole, will it sabotage this operation?"
+  let v = 0; for (const h of partnerHistories(g.rounds, true)) v += h.w * failProb(S.depth === 'naive' ? 'naive' : 'strategic', g.rounds.map((r, i) => ({ k: r.k, F: r.F, m: h.x[i] })), k, h.m);
+  return v;
+}
+const actualHeat = g => heatFromMoleView(g.rounds.map(r => ({ k: r.k, F: r.F, m: r.z })));
+
+/* ---------------- Decision evaluation (from your information at the time) ---------------- */
+const avgStake = () => S.stakesOn ? 2 : 2;
+// P(at least `need` more failed stars in `left` rounds, each failing with prob f; stakes 1–3 or all 2)
+function reachProb(need, left, f) {
+  if (need <= 0) return 1; let d = new Map([[0, 1]]); const ks = S.stakesOn ? [1, 2, 3] : [2];
+  for (let i = 0; i < left; i++) { const nd = new Map(); for (const [st, p] of d) { for (const k of ks) { const q = p / ks.length; nd.set(Math.min(need, st + k), (nd.get(Math.min(need, st + k)) || 0) + q * f); nd.set(st, (nd.get(st) || 0) + q * (1 - f)); } } d = nd; }
+  return d.get(need) || 0;
+}
+// Decisions are graded by (approximate) chance of winning, from what you knew at the time
+function evalAudit(g, did) {   // only ever asked at the showdown
+  if (g.role === 'mole') return { kind: 'Audit', chose: did ? 'audit' : 'no audit', bestChoice: 'no audit', grade: did ? 'poor' : 'best', value: did ? 0 : 1, best: 1, text: did ? 'auditing your loyal partner loses the game' : 'correct: your partner is loyal' };
+  const p = idealSusp(g), pAudit = p, pWait = 1 - p, diff = pAudit - pWait;
+  const best = diff > 0, gap = Math.abs(diff), right = !!did === best || gap < 0.03;
+  return { kind: 'Audit', chose: did ? 'audit' : 'no audit', bestChoice: best ? 'audit' : 'no audit', grade: right ? 'best' : gap < 0.15 ? 'ok' : 'poor', value: did ? pAudit : pWait, best: Math.max(pAudit, pWait),
+    text: `chance your partner is the Mole ${pct(p)}: auditing wins ${pct(pAudit)}, not auditing wins ${pct(pWait)}`, truth: g.partnerMole ? 'partner was the Mole' : 'partner was loyal' };
+}
+function evalChip(g, k, choice) {
+  const left = g.T - g.t, fFut = 0.4;
+  const pf = catchProbAfter(g, k, 1), pp = catchProbAfter(g, k, 0);
+  // you win only by reaching the target AND surviving the showdown; R's suspicion after this round is the proxy for the showdown
+  const winF = (1 - pf) * reachProb(S.target - g.fs - k, left, fFut), winP = (1 - pp) * reachProb(S.target - g.fs, left, fFut);
+  const best = winF >= winP ? 1 : 0, gap = Math.abs(winF - winP), right = choice === best || gap < 0.03;
+  return { kind: 'Chip', chose: choice ? 'fail' : 'pass', bestChoice: best ? 'fail' : 'pass', grade: right ? 'best' : gap < 0.15 ? 'ok' : 'poor', value: choice ? winF : winP, best: Math.max(winF, winP),
+    text: `win chance if you sabotage about ${pct(winF)} (partner over the model's audit line: ${pct(pf)}); if you support about ${pct(winP)}`, truth: '' };
+}
+// probability the (loyal) partner's suspicion is over the audit line after this round, given your chip v
+function catchProbAfter(g, k, v) {
+  const e = E(); let tot = 0;
+  for (const zc of [0, 1]) {
+    const pz = zc ? e : 1 - e, F = (v || zc) ? 1 : 0;
+    const rs = g.rounds.concat([{ t: g.t, k, y: v, z: zc, F }]);
+    for (const h of partnerHistories(rs, false)) tot += pz * h.w * (postAbout(withZ(rs, h.x), 'z', botModel()) > S.threshold ? 1 : 0);
+  }
+  return tot;
+}
+
+// what a loyal partner would (fairly) think the Mole's suspicion of it is, from the Mole's information
+function fairMoleHeat(v) {
+  let tot = 0;
+  for (const h of partnerHistories(v.rounds, false)) {
+    const pr = v.rounds.map((r, i) => ({ t: r.t, k: r.k, F: r.F, y: h.x[i], z: r.y }));
+    tot += h.w * fairPartnerSusp({ role: 'loyal', rounds: pr });
+  }
+  return tot;
+}
+
+/* ---------------- Session state ---------------- */
+const SESSION = { id: null, rows: [], games: [], ended: false };
+let G = null, V = null, paused = false, inRound = false, abortCtl = null, roundAttempt = 0, keyHandler = null, lastInput = 'unknown', currentPhase = 'lobby', probeCounter = 0;
+const P = [{ pid: '' }, { pid: '' }];                       // 0 = Player A, 1 = Player B
+const AB = p => p === 0 ? 'A' : 'B';
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const NAME = p => esc(P[p].pid || 'Player ' + AB(p));
+
+/* ---------------- Data ---------------- */
+const COLS = ['participant', 'player', 'partner_id', 'session_id', 'task_version', 'preset', 'row', 'timestamp', 'is_practice', 'game', 'game_type', 'role', 'partner_type', 'round', 'attempt', 'aborted', 'event', 'stake',
+  'response', 'response_scale', 'partner_response', 'truth', 'fair', 'own_view', 'ideal', 'correct', 'opt_value', 'opt_best', 'opt_grade', 'your_chip', 'partner_chip', 'outcome',
+  'failed_stars', 'result', 'rt_ms', 'input', 'onset_intended', 'onset_actual', 'response_t', 'probe_id', 'detail',
+  'n_games', 'rounds', 'stakes_on', 'accident_rate', 's1', 's2', 's3', 'threshold', 'margins', 'prior', 'depth', 'role_mode',
+  'probes_on', 'answer_scale', 'practice_on', 'feedback_on', 'target', 'seed', 'user_agent', 'viewport'];
+const r3 = v => (v == null || v === '' || Number.isNaN(v)) ? '' : (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
+const roleOf = p => G && G.mole === p ? 'mole' : 'loyal';
+function logRow(p, o) {            // p = 0 (A) / 1 (B) / null (both / session)
+  const g = G || {};
+  const row = {
+    participant: p == null ? P[0].pid + '+' + P[1].pid : P[p].pid, player: p == null ? 'both' : AB(p), partner_id: p == null ? '' : P[1 - p].pid,
+    session_id: SESSION.id, task_version: VERSION, preset: PRESET, row: SESSION.rows.length + 1, timestamp: new Date().toISOString(),
+    is_practice: g.isPractice ? 1 : 0, game: g.idx ?? '', game_type: g.idx != null ? (g.mole < 0 ? 'no_mole' : g.mole === 0 ? 'A_mole' : 'B_mole') : '',
+    role: p != null && g.idx != null ? roleOf(p) : '', partner_type: p != null && g.idx != null ? roleOf(1 - p) : '', round: g.t ?? '', attempt: roundAttempt, aborted: 0,
+    failed_stars: g.fs ?? '', result: p != null && g.result ? g.result[p] : '',
+    n_games: S.nGames, rounds: S.rounds, stakes_on: S.stakesOn ? 1 : 0, accident_rate: S.accident, s1: S.s1, s2: S.s2, s3: S.s3, threshold: S.threshold, margins: String(S.margins), prior: S.prior,
+    depth: S.depth, role_mode: S.roleMode, probes_on: +S.probes, answer_scale: S.answerScale, practice_on: +S.practice, feedback_on: +S.feedback,
+    target: S.target, seed: S.seed, user_agent: navigator.userAgent, viewport: innerWidth + 'x' + innerHeight, _inRound: inRound
+  };
+  for (const k in o) row[k] = typeof o[k] === 'number' ? r3(o[k]) : o[k];
+  SESSION.rows.push(row); return row;
+}
+const RT = r => ({ rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+function csvOf(rows) { const e = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }; return COLS.join(',') + '\n' + rows.map(r => COLS.map(c => e(r[c])).join(',')).join('\n') + '\n'; }
+function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+const safe = t => (t || 'anon').replace(/[^\w-]/g, '_');
+const fileBase = () => `doubleagent-duo_${safe(P[0].pid)}_${safe(P[1].pid)}_${SESSION.id}`;
+function backup() { try { localStorage.setItem('doubleagent_duo_backup', JSON.stringify({ id: SESSION.id, pids: [P[0].pid, P[1].pid], rows: SESSION.rows })); } catch (e) { } }
+DA.rows = () => SESSION.rows;
+
+/* ---------------- Timing / abort ---------------- */
+class Abort extends Error { }
+const guard = p => abortCtl ? Promise.race([p, abortCtl.promise]) : p;
+function newAbortCtl() { let rej; const promise = new Promise((_, r) => rej = r); promise.catch(() => { }); abortCtl = { promise, reject: rej }; }
+const sleep = ms => guard(new Promise(r => setTimeout(r, ms)));
+const nextFrame = () => new Promise(r => requestAnimationFrame(t => r(t)));
+async function shown() { const intended = performance.now(); await nextFrame(); return { intended, actual: performance.now() }; }
+function inputOf(ev) { if (!ev) return 'unknown'; if (ev.type && ev.type.startsWith('key')) return 'keyboard'; return ev.pointerType || (ev.detail === 0 ? 'keyboard' : 'mouse'); }
+addEventListener('pointerdown', e => { lastInput = e.pointerType || 'mouse'; }, true);
+addEventListener('keydown', e => {
+  if (e.repeat) return; lastInput = 'keyboard';
+  if ((e.key === 'p' || e.key === 'P') && ['round', 'break', 'instructions'].includes(currentPhase) && !e.target.matches('input[type=text],input[type=number]')) { e.preventDefault(); togglePause(); return; }
+  if (paused) return; if (keyHandler) keyHandler(e);
+});
+
+/* ---------------- UI primitives (run on whichever device shows them) ---------------- */
+const $ = s => document.querySelector(s);
+const scr = $('#screen');
+function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+const panel = () => $('#panel');
+const pct = v => Math.round(v * 100) + '%';
+async function askButtons(html, buttons) {
+  const p = panel(); p.innerHTML = html; const row = el('<div class="btnrow"></div>');
+  buttons.forEach(b => row.appendChild(el(`<button class="btn ${b.cls || ''}">${b.label}${b.key ? `<kbd>${b.keyLabel || b.key}</kbd>` : ''}</button>`)));
+  p.appendChild(row);
+  let on = null, resolve; const result = new Promise(r => resolve = r);
+  const finish = (v, ev) => { if (!on) return; keyHandler = null; resolve({ value: v, rt: ev.timeStamp - on.actual, input: inputOf(ev), onset: on, t: ev.timeStamp }); };
+  row.querySelectorAll('button').forEach((bt, i) => bt.addEventListener('click', ev => finish(buttons[i].value, ev)));
+  keyHandler = ev => { const b = buttons.find(b => b.key && (ev.key.toLowerCase() === b.key.toLowerCase() || (b.key === 'Space' && ev.key === ' '))); if (b) { ev.preventDefault(); finish(b.value, ev); } };
+  on = await shown(); return result;
+}
+const cont = (html, label = 'Continue') => askButtons(html, [{ label, key: 'Space', keyLabel: 'Space', value: 1, cls: 'primary' }]);
+async function askSlider(html, label, left = '0%', right = '100%') {
+  const p = panel(); p.innerHTML = html; let touched = false, inp = 'unknown';
+  const d = el(`<div class="sl untouched"><div class="lab"><span>${label}</span><span class="val">—</span></div><input type="range" min="0" max="100" step="1" value="50" aria-label="${label}"><div class="ends"><span>${left}</span><span>${right}</span></div></div>`);
+  const r = d.querySelector('input'); p.appendChild(d);
+  const row = el('<div class="btnrow"></div>'), ok = el(`<button class="btn primary" disabled>Submit<kbd>Enter</kbd></button>`); row.appendChild(ok); p.appendChild(row);
+  const upd = () => { touched = true; inp = lastInput; d.classList.remove('untouched'); d.querySelector('.val').textContent = r.value + '%'; ok.disabled = false; };
+  r.addEventListener('input', upd); r.addEventListener('change', upd);
+  let on = null, resolve; const result = new Promise(res => resolve = res);
+  const finish = ev => { if (!touched || !on) return; keyHandler = null; resolve({ value: +r.value / 100, rt: ev.timeStamp - on.actual, input: inp, onset: on, t: ev.timeStamp }); };
+  ok.addEventListener('click', finish); keyHandler = ev => { if (ev.key === 'Enter') { ev.preventDefault(); finish(ev); } };
+  on = await shown(); return result;
+}
+async function askScale(html, label, left = 'not at all', right = 'certain') {
+  const p = panel(); p.innerHTML = html; let pick = null, inp = 'unknown';
+  const box = el(`<div class="scale"><div class="lab">${label}</div><div class="dots">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="dot" data-n="${i + 1}">${i + 1}</button>`).join('')}</div><div class="ends"><span>1 = ${left}</span><span>10 = ${right}</span></div></div>`);
+  p.appendChild(box);
+  const row = el('<div class="btnrow"></div>'), ok = el(`<button class="btn primary" disabled>Submit<kbd>Enter</kbd></button>`); row.appendChild(ok); p.appendChild(row);
+  const set = n => { pick = n; inp = lastInput; box.querySelectorAll('.dot').forEach(d => d.classList.toggle('on', +d.dataset.n === n)); ok.disabled = false; };
+  box.querySelectorAll('.dot').forEach(d => d.onclick = () => set(+d.dataset.n));
+  let on = null, resolve; const result = new Promise(r => resolve = r);
+  const finish = ev => { if (pick == null || !on) return; keyHandler = null; resolve({ value: (pick - 1) / 9, scale: pick, rt: ev.timeStamp - on.actual, input: inp, onset: on, t: ev.timeStamp }); };
+  ok.addEventListener('click', finish);
+  keyHandler = ev => { if (ev.key === 'Enter') { ev.preventDefault(); finish(ev); return; } if (/^[0-9]$/.test(ev.key)) { ev.preventDefault(); set(ev.key === '0' ? 10 : +ev.key); } };
+  on = await shown(); return result;
+}
+const TEN = () => S.answerScale !== 'percent';
+const askBelief = (html, label) => TEN() ? askScale(html, label) : askSlider(html, label);
+const fmtB = v => v == null || v === '' || !Number.isFinite(+v) ? '—' : TEN() ? `${(1 + 9 * v).toFixed(1)} / 10` : pct(v);
+// rAF-locked reveal of the operation's result on this device
+async function reveal(F, delay) {
+  panel().innerHTML = `<h2>Result</h2><p class="prompt">The operation is…</p>`;
+  const intended = performance.now() + delay; let actual = null;
+  await new Promise(res => { const tick = () => { const now = performance.now(); if (now >= intended) { renderBoard({ result: F }); actual = now; res(); } else requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+  return { intended, actual };
+}
+const WAIT = `<h2>Waiting for your partner…</h2><p class="prompt muted">They're still answering. This screen moves on by itself.</p>`;
+
+/* ---------------- Board (private view of one player, or the shared public view) ---------------- */
+function stakeHTML(k) { return `<div class="stake">${[1, 2, 3].map(i => `<span class="${i <= k ? 'star' : 'off'}">★</span>`).join('')} <span class="small muted">stake ${k}</span></div>`; }
+function opHTML(v, opts) { return `<div class="op">${v.curK ? stakeHTML(v.curK) : ''}<div class="result ${opts.result === 1 ? 'bad' : opts.result === 0 ? 'ok' : ''}">${opts.result === 1 ? '✗' : opts.result === 0 ? '✓' : '?'}</div><div class="small muted">${opts.result == null ? 'operation' : opts.result ? 'failed' : 'succeeded'}</div></div>`; }
+const av = (letter, color) => `<div class="av" style="background:${color}">${letter}</div>`;
+function renderBoard(opts = {}) {
+  const v = V, b = $('#board'); if (!b || !v) return;
+  if (v.shared) {
+    b.innerHTML = `<div class="duo"><div class="agent">${av('A', A_C)}<div class="nm">${NAME(0)}</div>${v.revealed ? `<span class="rolecard role-${v.roles[0] === 'mole' ? 'mole' : 'agent'}">${v.roles[0] === 'mole' ? 'Mole' : 'Loyal'}</span>` : ''}</div>
+      ${opHTML(v, opts)}<div class="agent">${av('B', B_C)}<div class="nm">${NAME(1)}</div>${v.revealed ? `<span class="rolecard role-${v.roles[1] === 'mole' ? 'mole' : 'agent'}">${v.roles[1] === 'mole' ? 'Mole' : 'Loyal'}</span>` : ''}</div></div>
+      <div class="small muted" style="text-align:center;margin-top:4px">👀 Shared screen: both players may look</div>`;
+    return;
+  }
+  b.innerHTML = `<div class="duo">
+    <div class="agent">${av('★', YOU_C)}<div class="nm">You (${NAME(v.me)})</div><span class="rolecard role-${v.role === 'mole' ? 'mole' : 'agent'}">${v.role === 'mole' ? 'Mole' : 'Loyal'}</span></div>
+    ${opHTML(v, opts)}
+    <div class="agent">${av(AB(1 - v.me), 1 - v.me ? B_C : A_C)}<div class="nm">${NAME(1 - v.me)}</div><span class="rolecard" style="background:#eef0f3;color:#4b5563">partner</span></div></div>
+    <div class="small muted" style="text-align:center;margin-top:4px">🔒 Private screen: only ${NAME(v.me)} should be looking</div>`;
+}
+function renderLog() {
+  const h = $('#history'); if (!h || !V) return;
+  if (!V.rounds.length) { h.innerHTML = '<div class="muted small">No operations yet.</div>'; return; }
+  if (V.shared) { h.innerHTML = '<table class="hist"><tr><th>#</th><th>Stake</th><th>Operation</th></tr>' + V.rounds.map(r => `<tr><td>${r.t}</td><td>${'★'.repeat(r.k)}</td><td class="${r.F ? 'f' : 'p'}">${r.F ? '✗ failed' : '✓ success'}</td></tr>`).join('') + '</table>'; return; }
+  h.innerHTML = '<table class="hist"><tr><th>#</th><th>Stake</th><th>Your chip</th><th>Operation</th></tr>' + V.rounds.map(r => `<tr><td>${r.t}</td><td>${'★'.repeat(r.k)}</td><td>${r.y ? '✗' : '✓'}</td><td class="${r.F ? 'f' : 'p'}">${r.F ? '✗ failed' : '✓ success'}</td></tr>`).join('') + '</table>';
+}
+function updateTop() {
+  if (!G) return; $('#counter').textContent = `${G.isPractice ? 'Practice' : 'Game ' + G.idx + '/' + S.nGames} · Round ${G.t}/${G.T}`;
+  $('#score').innerHTML = `<span class="lbl">Failed </span><span style="color:var(--fail)">${G.fs}★</span> / ${S.target}★`;
+  const done = G.isPractice ? 0 : (G.idx - 1 + Math.min(1, G.t / G.T)); $('#progFill').style.width = (100 * done / S.nGames) + '%';
+}
+const privView = p => ({ me: p, role: roleOf(p), curK: G.curK, rounds: G.rounds.map(r => ({ t: r.t, k: r.k, y: r.c[p], F: r.F })) });
+const pubView = () => ({ shared: true, curK: G.curK, revealed: G.revealed, roles: [roleOf(0), roleOf(1)], rounds: G.rounds.map(r => ({ t: r.t, k: r.k, F: r.F })) });
+function gameScreen(view, board = {}) {
+  document.body.classList.remove('hq');
+  scr.innerHTML = `<div id="game"><div class="card" id="boardCard" style="padding:10px"><div id="board"></div></div><div class="card" id="panel"></div>
+    <div class="card" id="histCard" style="padding:10px"><div class="small muted" style="margin-bottom:4px">Operation log</div><div id="history"></div></div></div>`;
+  $('#top').classList.remove('hidden'); V = view; renderBoard(board); renderLog(); updateTop();
+}
+function cardScreen(cls = '') { document.body.classList.remove('hq'); $('#top').classList.add('hidden'); scr.innerHTML = `<div class="card ${cls}" id="panel"></div>`; V = null; }
+
+/* ---------------- Turn-taking on one device ---------------- */
+// holder: who may currently see the screen: 0 = A, 1 = B, -1 = both (shared). Every switch to a PRIVATE screen goes
+// through a handover screen that the incoming player confirms.
+let holder = -1, onScreen = null;
+async function handTo(p) {
+  if (holder === p) return;
+  holder = -9; onScreen = null; cardScreen('handover'); if (currentPhase === 'round') { $('#top').classList.remove('hidden'); updateTop(); }
+  const html = p >= 0
+    ? `<div class="handover"><div class="big">${av(AB(p), p ? B_C : A_C)}</div><h2>Pass the device to <b>${NAME(p)}</b></h2><p class="prompt">${NAME(1 - p)}: please look away until you're asked back.</p></div>`
+    : `<div class="handover"><div class="big">👀</div><h2>Both players: look at the screen</h2><p class="prompt">The next screen is shared. It shows no roles and no chips.</p></div>`;
+  const r = await guard(cont(html, p >= 0 ? `I'm ${NAME(p)}: show my screen` : 'Show the shared screen'));
+  logRow(p >= 0 ? p : null, { event: 'handover', detail: p >= 0 ? 'to player ' + AB(p) : 'to both (shared)', ...RT(r) });
+  holder = p;
+}
+// a private interaction for player p, on a game screen (board + panel) or a plain card
+async function ask(p, kind, args, where = 'game') {
+  await handTo(p);
+  if (!onScreen || onScreen.p !== p || onScreen.where !== where) { if (where === 'game') gameScreen(privView(p), args.board || {}); else cardScreen(args.cls || ''); onScreen = { p, where }; }
+  else if (where === 'game') { V = privView(p); renderBoard(args.board || {}); renderLog(); updateTop(); }
+  (DA.debug.asks = DA.debug.asks || []).push({ g: G && G.idx, t: G && G.t, p, kind, role: G ? roleOf(p) : '' });
+  return guard(runAsk(kind, args));
+}
+// a shared moment both players watch
+async function shared(where = 'game', board = {}) {
+  await handTo(-1);
+  if (where === 'game') gameScreen(pubView(), board); else cardScreen();
+  onScreen = { p: -1, where };
+}
+function runAsk(kind, a) {
+  switch (kind) {
+    case 'cont': return cont(a.html, a.label);
+    case 'buttons': return askButtons(a.html, a.buttons);
+    case 'belief': return askBelief(a.html, a.label);
+  }
+}
+// both players, one after the other; whoever holds the device goes first (saves a handover)
+async function each(fn, order = null) { order = order || (holder === 1 ? [1, 0] : [0, 1]); const out = []; for (const p of order) out[p] = await fn(p); return out; }
+
+/* ---------------- Pause / end ---------------- */
+let resumeWaiter = null, savedKeyHandler = null;
+function togglePause() { if (paused) resume(); else pause('manual'); }
+function pause(reason) {
+  if (paused || SESSION.ended || !['round', 'break', 'instructions'].includes(currentPhase)) return;
+  paused = true; logRow(null, { event: 'pause', detail: reason, response_t: performance.now() });
+  if (inRound && abortCtl) abortCtl.reject(new Abort('pause'));
+  savedKeyHandler = inRound ? null : keyHandler; keyHandler = null;
+  $('#overlayCard').innerHTML = `<h2>Paused</h2><p class="muted">${reason === 'hidden' ? 'The game paused because the tab was hidden.' : 'Take your time.'}${inRound ? '<br>The current round restarts from its beginning, starting with a handover.' : ''}</p><div class="btnrow"><button class="btn primary" id="resumeBtn">Resume<kbd>P</kbd></button></div>`;
+  $('#overlay').style.display = 'flex'; $('#resumeBtn').onclick = resume;
+}
+function resume() {
+  if (!paused) return; paused = false; $('#overlay').style.display = 'none'; logRow(null, { event: 'resume', response_t: performance.now() });
+  if (savedKeyHandler) { keyHandler = savedKeyHandler; savedKeyHandler = null; }
+  if (resumeWaiter) { const r = resumeWaiter; resumeWaiter = null; r(); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause('hidden'); });
+$('#pauseBtn').onclick = () => togglePause();
+$('#endBtn').onclick = () => {
+  const o = $('#overlay'); if (!paused) pause('end-confirm');
+  $('#overlayCard').innerHTML = `<h2>End the session?</h2><p class="muted">Data so far will be saved and downloaded.</p><div class="btnrow"><button class="btn" id="noEnd">Keep playing</button><button class="btn fail" id="yesEnd">End session</button></div>`;
+  o.style.display = 'flex'; $('#noEnd').onclick = () => { if (paused) resume(); else o.style.display = 'none'; };
+  $('#yesEnd').onclick = () => { o.style.display = 'none'; paused = false; endSession('ended_early'); };
+};
+
+/* ---------------- Landing & setup ---------------- */
+function landingScreen() {
+  currentPhase = 'lobby'; document.body.classList.add('hq'); $('#top').classList.add('hidden');
+  scr.innerHTML = `<div class="hqwrap"><div class="hqtop"><span>DEPT. OF INTERNAL AFFAIRS</span><span>FILE DA-${Math.floor(Math.random() * 9000) + 1000}</span></div>
+    <div class="shades" aria-hidden="true"><svg viewBox="0 0 220 70" width="200"><path d="M6 14 H214" stroke="#d9dde3" stroke-width="5" stroke-linecap="round"/><path d="M14 14 h82 c0 30 -10 44 -42 44 c-30 0 -40 -16 -40 -44z" fill="#0b0d10" stroke="#d9dde3" stroke-width="4"/><path d="M124 14 h82 c0 28 -10 44 -40 44 c-32 0 -42 -14 -42 -44z" fill="#0b0d10" stroke="#d9dde3" stroke-width="4"/><path d="M96 18 q14 -8 28 0" fill="none" stroke="#d9dde3" stroke-width="4"/></svg></div>
+    <h1 class="hqtitle">DOUBLE AGENT</h1><div class="hqsub">Two players, one device. One of you <b>might</b> be the Mole.</div>
+    <p class="hqbrief">Sit together with one phone, tablet or computer. You'll pass it back and forth: each of you takes private turns while the other looks away, and you watch the results together.</p>
+    <div class="hqids"><label class="hqid">PLAYER A <input type="text" id="l_pidA" placeholder="e.g. P001" autocomplete="off"></label><label class="hqid">PLAYER B <input type="text" id="l_pidB" placeholder="e.g. P002" autocomplete="off"></label></div>
+    <div class="hqopts">
+      <button class="hqopt" id="quickBtn"><span class="tag">STANDARD</span><span class="h">Standard operation</span><span class="d">${DEFAULTS.nGames} games · ${DEFAULTS.rounds} rounds · showdown at ${DEFAULTS.target}★ failed</span><span class="go">Begin briefing →${isTouch ? '' : '<kbd>Enter</kbd>'}</span></button>
+      <button class="hqopt alt" id="customBtn"><span class="tag">CLEARANCE REQUIRED</span><span class="h">Custom operation</span><span class="d">Set games, rounds, stakes, accident rate, who can be the Mole, questions…</span><span class="go">Open mission file →</span></button>
+    </div><div id="lobbyMsg" class="small" style="color:#ff8a8a;margin-top:10px"></div>
+    <div class="hqfoot"><a href="double-agent.html" style="color:#8a94a1">Play against a bot instead →</a> &nbsp;·&nbsp; CLASSIFIED · Nothing is uploaded</div></div>`;
+  const a = $('#l_pidA'), b = $('#l_pidB'); a.value = S.pidA || ''; b.value = S.pidB || '';
+  const ids = () => { const x = a.value.trim(), y = b.value.trim(); if (!x || !y) { $('#lobbyMsg').textContent = 'Enter an ID for both players.'; (x ? b : a).focus(); return null; } if (x === y) { $('#lobbyMsg').textContent = 'The two IDs must differ.'; b.focus(); return null; } return [x, y]; };
+  const quick = () => { const v = ids(); if (!v) return; S = { ...DEFAULTS, pidA: v[0], pidB: v[1] }; PRESET = 'standard'; launch(); };
+  $('#quickBtn').onclick = quick;
+  $('#customBtn').onclick = () => { const v = ids(); if (!v) return; S.pidA = v[0]; S.pidB = v[1]; keyHandler = null; setupScreen(); };
+  keyHandler = e => { if (e.key === 'Enter') { e.preventDefault(); quick(); } };
+  a.focus();
+}
+function setupScreen() {
+  currentPhase = 'lobby'; document.body.classList.remove('hq');
+  const num = (id, label, hint, min, max, step) => `<label class="f">${label}${hint ? ` <span class="h">${hint}</span>` : ''}<input type="number" id="s_${id}" min="${min}" max="${max}" step="${step}"></label>`;
+  scr.innerHTML = `<div class="card"><div class="stamp">Custom operation · pass and play</div><h1>Double Agent <span class="muted" style="font-weight:400">— mission parameters</span></h1>
+  <p class="muted small">Defaults are the Standard operation.</p>
+  <div class="grid2">
+    <label class="f">Player A ID<input type="text" id="s_pidA" autocomplete="off"></label>
+    <label class="f">Player B ID<input type="text" id="s_pidB" autocomplete="off"></label>
+    <label class="f">Who is the Mole<select id="s_roleMode"><option value="balanced">Balanced: A Mole / B Mole / no Mole equally often (shuffled)</option><option value="random">Random each game (from the chance below)</option></select></label>
+    <label class="f">Answer format<select id="s_answerScale"><option value="ten">1–10 scale (round buttons)</option><option value="percent">percent slider</option></select></label>
+    <label class="f">Reference model for "fair" answers<select id="s_depth"><option value="strategic">Disciplined Moles (lie low when suspected)</option><option value="naive">Naive Moles (fixed sabotage rates)</option></select></label>
+    <label class="f">Seed <span class="h">blank = random</span><input type="text" id="s_seed"></label>
+    ${num('nGames', 'Games (blocks)', '', 1, 30, 1)}
+    ${num('rounds', 'Rounds per game (trials)', '', 3, 20, 1)}
+    ${num('prior', 'Chance your partner is the Mole, when you are loyal', '"random" mode only; balanced = 0.5', 0.05, 0.95, 0.05)}
+    ${num('accident', 'Accident rate', 'a loyal chip misfires', 0, 0.5, 0.05)}
+    ${num('target', "Mole's target (failed ★)", 'showdown when failed stars reach this', 1, 40, 1)}
+    ${num('threshold', 'Model audit line', 'used only for the reference answers', 0.3, 0.95, 0.05)}
+    ${num('s1', 'Model sabotage rate, stake 1', 'reference model only', 0, 1, 0.05)}
+    ${num('s2', 'Model sabotage rate, stake 2', '', 0, 1, 0.05)}
+    ${num('s3', 'Model sabotage rate, stake 3', '', 0, 1, 0.05)}
+    <label class="f">Model Moles' safety margins <span class="h">reference model only</span><input type="text" id="s_margins"></label>
+    <div>
+      <label class="tg"><input type="checkbox" id="s_stakesOn"> Stakes vary (1–3); off = every operation worth 2</label>
+      <label class="tg"><input type="checkbox" id="s_probes"> Ask the belief questions each round</label>
+      <label class="tg"><input type="checkbox" id="s_practice"> Practice game with feedback</label>
+      <label class="tg"><input type="checkbox" id="s_feedback"> Feedback during test games</label>
+    </div>
+  </div>
+  <div id="setupMsg" class="small" style="color:var(--fail)"></div>
+  <div class="btnrow"><button class="btn" id="backBtn">← Back</button><button class="btn primary" id="startBtn">Start operation<kbd>Enter</kbd></button></div></div>`;
+  for (const k in DEFAULTS) { const i = $('#s_' + k); if (!i) continue; if (i.type === 'checkbox') i.checked = S[k]; else i.value = S[k]; }
+  const go = () => {
+    for (const k in DEFAULTS) { const i = $('#s_' + k); if (!i) continue; S[k] = i.type === 'checkbox' ? i.checked : (typeof DEFAULTS[k] === 'number' ? +i.value : i.value); }
+    S.pidA = String(S.pidA).trim(); S.pidB = String(S.pidB).trim();
+    if (!S.pidA || !S.pidB || S.pidA === S.pidB) { $('#setupMsg').textContent = 'Enter two different player IDs.'; return; }
+    PRESET = 'custom'; launch();
+  };
+  $('#startBtn').onclick = go; $('#backBtn').onclick = () => { keyHandler = null; landingScreen(); };
+  keyHandler = e => { if (e.key === 'Enter' && !e.target.matches('select')) { e.preventDefault(); go(); } };
+}
+function launch() {
+  const cl = (v, a, b) => Math.max(a, Math.min(b, +v));
+  S.target = cl(S.target | 0, 1, 60); S.nGames = cl(S.nGames | 0, 1, 30); S.rounds = cl(S.rounds | 0, 3, 20); S.prior = S.roleMode === 'balanced' ? 0.5 : cl(S.prior, 0.05, 0.95);
+  S.accident = cl(S.accident, 0, 0.5); S.threshold = cl(S.threshold, 0.3, 0.95); ['s1', 's2', 's3'].forEach(k => S[k] = cl(S[k], 0, 1)); parseMargins(); S.margins = MARGINS.join(', ');
+  if (S.seed === '') S.seed = String(Math.floor(Math.random() * 1e9));
+  let h = 2166136261; for (const ch of String(S.seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } rng = makeRng(h);
+  P[0].pid = S.pidA; P[1].pid = S.pidB;
+  SESSION.id = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-') + '-' + Math.floor(Math.random() * 1e4);
+  keyHandler = null; document.body.classList.remove('hq'); runSession();
+}
+
+/* ---------------- Instructions (shared) ---------------- */
+async function instructions() {
+  currentPhase = 'instructions'; holder = -1; cardScreen('ins');
+  const e = Math.round(S.accident * 100), pm = Math.round(S.prior * 100);
+  const pages = [
+    `<h2>Double Agent — two players, one device</h2><p>${NAME(0)} and ${NAME(1)} run up to ${S.rounds} operations per game, ${S.nGames} games in all. Each operation has a stake of ${S.stakesOn ? '1–3' : '2'} ★.</p>
+     <p>Each of you secretly plays a chip. If either chip fails, the operation fails — and you only see the result, not whose chip failed. You do see your own chip.</p>`,
+    `<h2>Roles</h2><p>At the start of each game you're each told <b>your own</b> role, privately: <span class="rolecard role-agent">Loyal</span> or <span class="rolecard role-mole">Mole</span>. There is at most one Mole — it may be you, your partner, or nobody.</p>
+     <p>When you're loyal, there's a <b>${pm}%</b> chance your partner is the Mole.</p>
+     <ul><li>Loyal chips always support, but <b>misfire by accident ${e}%</b> of the time.</li><li>The Mole chooses each chip: <span class="mychip p">✓</span> support or <span class="mychip f">✗</span> sabotage.</li></ul>`,
+    `<h2>The showdown</h2><p>The moment failed operations reach <b>${S.target}★</b>, there's a <b>showdown</b>: each <b>loyal</b> player decides, privately, whether to <b>audit</b> their partner, which reveals their role.</p>
+     <ul><li><b>If there's a Mole:</b> the loyal player wins by auditing it at the showdown, or if the ${S.rounds} rounds run out first. The Mole wins if failures reach ${S.target}★ and it isn't audited.</li>
+     <li><b>If you're both loyal:</b> you both win — unless either of you audits the other. Then you both lose.</li></ul>`,
+    `<h2>Passing the device</h2><p>Most of the game is <b>private</b>: your role, your chips and your answers. Before each private turn you'll see <b>"Pass the device to …"</b>. Hand it over, and <b>look away</b> until you're asked back. 🔒 marks a private screen.</p>
+     <p>Results are shown on a <b>shared screen</b> (👀) that you both watch. It never shows roles or chips.</p>
+     <p>Each turn has the same steps whatever your role, so how long your partner takes tells you nothing. Answer the questions honestly: some are compared with what your partner actually said.</p>
+     <p class="small muted">Pause any time with ⏸${isTouch ? '' : ' or P'}; the round then restarts.</p>`];
+  for (let i = 0; i < pages.length; i++) {
+    const r = await cont(pages[i] + `<p class="small muted">${i + 1} / ${pages.length}</p>`, i === pages.length - 1 ? 'Ready' : 'Next');
+    logRow(null, { event: 'instructions', detail: 'page ' + (i + 1), ...RT(r) });
+  }
+}
+
+/* ---------------- Session ---------------- */
+async function runSession() {
+  logRow(null, { event: 'session_start', detail: `A ${P[0].pid}; B ${P[1].pid}; pass and play` });
+  await instructions(); if (SESSION.ended) return;
+  const types = [];
+  if (S.roleMode === 'balanced') { while (types.length < S.nGames) { const b = [0, 1, -1]; for (let i = 2; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } types.push(...b); } types.length = S.nGames; }
+  else { const x = S.prior / (1 + S.prior); for (let i = 0; i < S.nGames; i++) { const u = rng.next(); types.push(u < x ? 0 : u < 2 * x ? 1 : -1); } }
+  logRow(null, { event: 'game_plan', detail: 'mole per game: ' + types.map(t => t < 0 ? 'none' : AB(t)).join(',') });
+  const plan = []; if (S.practice) plan.push({ practice: true, mole: [0, 1, -1][Math.floor(rng.next() * 3)], idx: 'P' });
+  types.forEach((m, i) => plan.push({ practice: false, mole: m, idx: i + 1 }));
+  for (let pi = 0; pi < plan.length && !SESSION.ended; pi++) {
+    const p = plan[pi];
+    G = { idx: p.idx, isPractice: p.practice, mole: p.mole, T: p.practice ? Math.min(5, S.rounds) : S.rounds, t: 0, rounds: [], fs: 0, curK: 0, over: false, outcome: null, winner: null, result: null, revealed: false,
+      analysis: [{ rounds: [], decisions: [] }, { rounds: [], decisions: [] }] };
+    await roleCards(); if (SESSION.ended) return;
+    await playGame(); if (SESSION.ended) return;
+    await gameEnd(pi === plan.length - 1); if (SESSION.ended) return;
+    SESSION.games.push({ idx: G.idx, practice: G.isPractice, mole: G.mole, rounds: G.t, fs: G.fs, outcome: G.outcome, winner: G.winner, result: G.result.slice(), analysis: G.analysis });
+  }
+  if (!SESSION.ended) endSession('completed');
+}
+async function roleCards() {
+  currentPhase = 'break';
+  await each(async p => {
+    const mole = roleOf(p) === 'mole', name = NAME(1 - p);
+    const html = mole
+      ? `<h2>${G.isPractice ? 'Practice game' : 'Game ' + G.idx}: you are <span class="rolecard role-mole">the Mole</span></h2><p>${name} is loyal and doesn't know your role. Get failed operations to <b>${S.target}★</b> and survive the showdown without being audited. If the ${G.T} rounds run out first, you lose.</p>`
+      : `<h2>${G.isPractice ? 'Practice game' : 'Game ' + G.idx}: you are <span class="rolecard role-agent">Loyal</span></h2><p>${name} might be the Mole (${Math.round(S.prior * 100)}% chance) — or loyal like you. Keep failures under ${S.target}★, or audit the Mole at the showdown. Auditing a loyal partner loses for both of you.</p>`;
+    const r = await ask(p, 'cont', { html: `<p class="small muted">🔒 Private: ${NAME(p)} only</p>` + html + (G.isPractice ? '<p class="small muted">Practice: you\'ll see feedback after your answers. It doesn\'t count.</p>' : ''), label: 'Got it' }, 'card');
+    logRow(p, { event: 'role_card', detail: roleOf(p), ...RT(r) });
+  });
+}
+async function playGame() {
+  const g = G; currentPhase = 'round';
+  [0, 1].forEach(p => logRow(p, { event: 'game_start', detail: `you ${roleOf(p)}; partner ${roleOf(1 - p)}` }));
+  while (!g.over) {
+    g.t++; roundAttempt = 0;
+    const snap = structuredClone(G), rs = rng.state, nRows = SESSION.rows.length;
+    for (; ;) {
+      newAbortCtl(); inRound = true;
+      try { await playRound(); inRound = false; abortCtl = null; break; }
+      catch (err) {
+        inRound = false; abortCtl = null; keyHandler = null; if (!(err instanceof Abort)) throw err; if (SESSION.ended) return;
+        for (let i = nRows; i < SESSION.rows.length; i++) if (SESSION.rows[i]._inRound && SESSION.rows[i].attempt === roundAttempt && !['pause', 'resume'].includes(SESSION.rows[i].event)) SESSION.rows[i].aborted = 1;
+        Object.assign(G, structuredClone(snap)); rng.state = rs;
+        if (paused) await new Promise(r => resumeWaiter = r); if (SESSION.ended) return;
+        holder = -1; onScreen = null;            // both may have seen the pause screen: the restart begins with a handover
+        roundAttempt++; logRow(null, { event: 'round_restart' });
+      }
+    }
+    backup();
+  }
+}
+const H2 = (t, k, q) => `<h2>${t}</h2><p class="prompt">${k ? stakeHTML(k) : ''}${q}</p>`;
+// One private turn per player per round: questions about the LAST result (if any), then this round's question + chip.
+// After the last result of a game there is one more private turn: the questions, plus the showdown decision if any.
+// So each round costs about three handovers, and both roles always get the same screens.
+const firstOf = t => (t % 2 === 1 ? [0, 1] : [1, 0]);
+async function questions(p, A, prev) {
+  const g = G, v = pv(p), mole = v.role === 'mole', name = NAME(1 - p), tag = `<p class="small muted">About operation ${prev.t} (${prev.F ? 'failed' : 'succeeded'})</p>`;
+  if (!mole) { const ideal = idealSusp(v), pid = ++probeCounter; const r = await ask(p, 'belief', { board: { result: prev.F }, html: tag + H2('Your suspicion', 0, `How likely is ${name} to be the Mole?`), label: 'Chance your partner is the Mole' }); A[p].q1 = { ev: 'susp_partner', r, ideal, pid }; }
+  else { const fair = fairAuditProb({ ...v, t: g.t, T: g.T, fs: g.fs }), pid = ++probeCounter; const r = await ask(p, 'belief', { board: { result: prev.F }, html: tag + H2('If the showdown came now…', 0, `…how likely would ${name} be to <b>audit you</b>?`), label: 'Chance your partner would audit you' }); A[p].q1 = { ev: 'audit_now', r, fair, pid }; }
+  {
+    const fair = fairPartnerSusp(v), pid = ++probeCounter;
+    const q = mole ? `How suspicious is ${name} of <b>you</b>? (How likely does ${name} think you're the Mole?)` : `If ${name} is loyal, how suspicious is ${name} of <b>you</b>? (How likely does ${name} think you're the Mole?)`;
+    const r = await ask(p, 'belief', { board: { result: prev.F }, html: tag + H2("Your partner's view of you", 0, q), label: "Partner's suspicion of you" }); A[p].q2 = { ev: 'partner_susp', r, fair, own: mole ? 1 : 0, pid };
+  }
+  if (!mole) { const fair = fairHeat(v), pid = ++probeCounter; const r = await ask(p, 'belief', { board: { result: prev.F }, html: tag + H2("Your partner's view of your view", 0, `If ${name} is the Mole, how suspicious does ${name} <b>think you are</b> of it?`), label: 'What your partner thinks your suspicion is' }); A[p].q3 = { ev: 'partner_heat', r, fair, own: A[p].q1.r.value, pid }; }
+  else { const fair = fairMoleHeat(v), pid = ++probeCounter; const r = await ask(p, 'belief', { board: { result: prev.F }, html: tag + H2("Your partner's view of your view", 0, `${name} can't be sure you're loyal. How suspicious does ${name} <b>think you are</b> of it?`), label: 'What your partner thinks your suspicion is' }); A[p].q3 = { ev: 'mole_heat', r, fair, own: 0, pid }; }
+  if (g.isPractice || S.feedback) await ask(p, 'cont', { html: feedbackHTML(p, A), label: 'Continue' });
+}
+async function playRound() {
+  const g = G, t = g.t, k = S.stakesOn ? 1 + Math.floor(rng.next() * 3) : 2;
+  const acc = [rng.next() < E() ? 1 : 0, rng.next() < E() ? 1 : 0];      // loyal misfires, drawn up front
+  logRow(null, { event: 'round_start', stake: k });
+  const prev = g.rounds.length ? g.rounds[g.rounds.length - 1] : null, Q = [{}, {}], A = [{}, {}];
+  // 1. private turns: questions about the last result, then this round's question and chip
+  const chips = await each(async p => {
+    g.curK = prev ? prev.k : 0;
+    if (S.probes && prev) await questions(p, Q, prev);
+    g.curK = k;
+    const v = pv(p), mole = v.role === 'mole';
+    if (S.probes) {
+      if (!mole) {
+        const fair = fairSabotage(v, k), pid = ++probeCounter;
+        const r = await ask(p, 'belief', { html: H2('Operation ' + t, k, `If ${NAME(1 - p)} is the Mole, how likely is it to <b>sabotage</b> this operation?`), label: 'Chance your partner sabotages (if Mole)' });
+        A[p].pre = { ev: 'sab_pred', r, fair, pid };
+      } else {
+        const fair = fairPartnerSusp(v, { t, k, y: 1, z: 0, F: 1 }), pid = ++probeCounter;
+        const r = await ask(p, 'belief', { html: H2('Operation ' + t, k, `If you <b>sabotage</b> and this operation fails, how likely will ${NAME(1 - p)} think <b>you</b> are the Mole?`), label: "Partner's suspicion after a failure" });
+        A[p].pre = { ev: 'blame_pred', r, fair, pid };
+      }
+    }
+    let c, r;
+    if (!mole) { r = await ask(p, 'buttons', { html: H2('Operation ' + t, k, 'Play your chip. Loyal agents always support.'), buttons: [{ label: 'Play chip', key: 'Space', keyLabel: 'Space', value: 1, cls: 'primary' }] }); c = acc[p]; }
+    else { r = await ask(p, 'buttons', { html: H2('Operation ' + t, k, "You're the Mole. Support or sabotage?"), buttons: [{ label: '✓ Support', key: '1', value: 0, cls: 'pass' }, { label: '✗ Sabotage', key: '2', value: 1, cls: 'fail' }] }); c = r.value; }
+    const msg = !mole ? (c ? '<b>Misfire!</b> Your chip failed by accident. Only you know this.' : 'Your chip worked.') : (c ? 'You sabotaged.' : 'You supported.');
+    await ask(p, 'cont', { html: `<h2>Your chip</h2><p class="prompt"><span class="mychip ${c ? 'f' : 'p'}">${c ? '✗' : '✓'}</span>${msg}</p><p class="small muted">Your turn is done. You'll see the result together.</p>`, label: 'Done' });
+    return { c, r };
+  }, firstOf(t));
+  if (S.probes && prev) logAnswers(Q, prev, ['q']);
+  const c = chips.map(x => x.c), F = (c[0] || c[1]) ? 1 : 0;
+  [0, 1].forEach(p => {
+    const v = { ...pv(p), t: g.t, T: g.T, fs: g.fs }, x = chips[p];
+    if (roleOf(p) === 'mole') { const ev = evalChip(v, k, x.c); g.analysis[p].decisions.push({ round: t, ...ev }); logRow(p, { event: 'chip', stake: k, response: x.c ? 'fail' : 'pass', your_chip: x.c, detail: 'choice; ' + ev.text, opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, ...RT(x.r) }); }
+    else logRow(p, { event: 'chip', stake: k, response: x.c ? 'fail' : 'pass', your_chip: x.c, detail: x.c ? 'accident' : '', ...RT(x.r) });
+  });
+  // 2. shared: the result (rAF-locked reveal)
+  await shared('game');
+  const on = await guard(reveal(F, dur(500)));
+  g.rounds.push({ t, k, c, F }); if (F) g.fs += k;
+  V = pubView(); renderBoard({ result: F }); renderLog(); updateTop();
+  [0, 1].forEach(p => logRow(p, { event: 'outcome', stake: k, your_chip: c[p], partner_chip: c[1 - p], outcome: F ? 'fail' : 'success', ideal: roleOf(p) === 'loyal' ? idealSusp(pv(p)) : '', onset_intended: on.intended, onset_actual: on.actual, detail: 'shown on the shared screen' }));
+  logAnswers(A, { t, k, c, F }, ['pre']);
+  const sd = g.fs >= S.target, end = sd || t >= g.T;
+  const next = sd ? `Failed operations have reached <b>${g.fs}★</b>: <b>showdown!</b> Each of you now takes one last private turn.` : end ? 'That was the last operation.' + (S.probes ? ' Each of you takes one last private turn.' : '') : 'Next: private turns, one player at a time.';
+  const rr = await guard(cont(`<h2>Operation ${t}: ${F ? '<span style="color:var(--fail)">failed</span>' : '<span style="color:var(--pass)">succeeded</span>'}</h2><p class="prompt">${stakeHTML(k)}Failed so far: <b>${g.fs}★</b> of ${S.target}★. ${next}</p>`));
+  logRow(null, { event: 'result_seen', ...RT(rr) });
+  // 3. end of game: a final private turn (questions about this result + showdown decision)
+  if (end) {
+    const last = g.rounds[g.rounds.length - 1], F2 = [{}, {}], pred = [null, null];
+    if (sd) logRow(null, { event: 'showdown', detail: `failed ${g.fs}/${S.target} at round ${t}` });
+    const dec = (S.probes || sd) ? await each(async p => {
+      if (S.probes) await questions(p, F2, last);
+      if (!sd) return null;
+      if (S.probes) {
+        const fair = fairAuditProb({ ...pv(p), t: g.t, T: g.T, fs: g.fs }), pid = ++probeCounter;
+        const r = await ask(p, 'belief', { html: H2('⚠ Showdown', 0, `How likely is ${NAME(1 - p)} to <b>audit you</b> now?`), label: 'Chance your partner audits you' });
+        pred[p] = { r, fair, pid };
+      }
+      if (roleOf(p) === 'mole') { await ask(p, 'cont', { html: H2('⚠ Showdown', 0, `As the Mole you don't audit. ${NAME(1 - p)} is deciding whether to audit you.`), label: 'Done' }); return null; }
+      return ask(p, 'buttons', { html: H2('⚠ Showdown', 0, `Do you <b>audit</b> ${NAME(1 - p)}?`), buttons: [{ label: 'No audit', key: 'n', value: 0 }, { label: 'Audit partner', key: 'a', value: 1, cls: 'fail' }] });
+    }, firstOf(t + 1)) : [null, null];
+    if (S.probes) logAnswers(F2, last, ['q']);
+    if (sd) resolveShowdown(dec, pred); else finishGame(g.mole >= 0 ? 'mole_short' : 'team_complete');
+  }
+}
+const pv = p => ({ role: roleOf(p), partnerMole: G.mole === 1 - p, rounds: G.rounds.map(r => ({ t: r.t, k: r.k, y: r.c[p], z: r.c[1 - p], F: r.F })) });
+const val = x => x ? x.r.value : '';
+function logAnswers(A, rd, parts) {
+  const g = G, { t, k, c, F } = rd;
+  [0, 1].forEach(p => {
+    const o = 1 - p, a = A[p], b = A[o], pMole = roleOf(o) === 'mole', base = { round: t, stake: k };
+    if (parts.includes('pre') && a.pre) {
+      const x = a.pre;
+      if (x.ev === 'sab_pred') logRow(p, { ...base, event: 'sab_pred', probe_id: x.pid, response: x.r.value, response_scale: x.r.scale ?? '', fair: x.fair, truth: pMole ? c[o] : '', correct: pMole ? 1 - Math.abs(x.r.value - c[o]) : '', ...RT(x.r) });
+      else logRow(p, { ...base, event: 'blame_pred', probe_id: x.pid, response: x.r.value, response_scale: x.r.scale ?? '', fair: x.fair, detail: 'truth filled in after the partner answers about this operation', ...RT(x.r) });
+    }
+    if (!parts.includes('q')) return;
+    const st = g.analysis[p].rounds.find(r => r.t === t) || (g.analysis[p].rounds.push({ t, k, y: c[p], F }), g.analysis[p].rounds[g.analysis[p].rounds.length - 1]);
+    if (a.q1) {
+      const x = a.q1;
+      if (x.ev === 'susp_partner') logRow(p, { ...base, event: 'susp_partner', probe_id: x.pid, response: x.r.value, response_scale: x.r.scale ?? '', ideal: x.ideal, truth: pMole ? 1 : 0, correct: 1 - Math.abs(x.r.value - x.ideal), detail: 'answered after operation ' + t, ...RT(x.r) });
+      else logRow(p, { ...base, event: 'audit_now', probe_id: x.pid, response: x.r.value, response_scale: x.r.scale ?? '', fair: x.fair, partner_response: val(b.q1), detail: "answered after operation " + t + "; partner_response = loyal partner's suspicion of you", ...RT(x.r) });
+      st.q1 = x.r.value; st.q1Model = x.ideal ?? x.fair;
+    }
+    if (a.q2) {
+      const x = a.q2, tr = !pMole && b.q1 ? b.q1.r.value : '';
+      logRow(p, { ...base, event: 'partner_susp', probe_id: x.pid, response: x.r.value, response_scale: x.r.scale ?? '', fair: x.fair, own_view: x.own, partner_response: val(b.q1), truth: tr, correct: tr === '' ? '' : 1 - Math.abs(x.r.value - tr), detail: 'answered after operation ' + t + '; truth = loyal partner\'s own answer to "how likely is your partner the Mole"', ...RT(x.r) });
+      st.q2 = x.r.value; st.q2Fair = x.fair; st.q2True = tr;
+    }
+    if (a.q3) {
+      const x = a.q3, tr = x.ev === 'partner_heat' ? (pMole && b.q2 ? b.q2.r.value : '') : (b.q2 ? b.q2.r.value : '');
+      logRow(p, { ...base, event: x.ev, probe_id: x.pid, response: x.r.value, response_scale: x.r.scale ?? '', fair: x.fair, own_view: x.own, partner_response: val(b.q2), truth: tr, correct: tr === '' ? '' : 1 - Math.abs(x.r.value - tr),
+        detail: 'answered after operation ' + t + '; ' + (x.ev === 'partner_heat' ? 'truth = Mole partner\'s answer to "how suspicious is your partner of you"; own_view = your own suspicion (egocentric lure)' : 'truth = loyal partner\'s answer to "how suspicious is your partner of you"'), ...RT(x.r) });
+      st.q3 = x.r.value; st.q3Fair = x.fair; st.q3True = tr;
+    }
+    // blame_pred (asked before operation t, if this player was the Mole) gets its truth now: the partner's suspicion after it
+    if (a.q1 || b.q1) {
+      const bl = SESSION.rows.find(r => r.event === 'blame_pred' && r.player === AB(p) && r.game === g.idx && r.round === t && !r.aborted && r.truth === undefined);
+      if (bl) { bl.partner_response = val(b.q1); if (c[p] && F && b.q1) { bl.truth = r3(b.q1.r.value); bl.correct = r3(1 - Math.abs(bl.response - b.q1.r.value)); } else bl.truth = ''; }
+    }
+  });
+}
+// practice feedback uses the model only: showing the partner's real answers mid-game would leak private information
+function feedbackHTML(p, A) {
+  const a = A[p], line = (q, you, ref) => `<tr><td>${q}</td><td><b>${fmtB(you)}</b></td><td>${fmtB(ref)}</td></tr>`;
+  let h = '<table class="sum"><tr><th>Question</th><th>You</th><th>Reference model</th></tr>';
+  if (a.q1) h += a.q1.ev === 'susp_partner' ? line('Partner is the Mole', a.q1.r.value, a.q1.ideal) : line('Partner would audit you now', a.q1.r.value, a.q1.fair);
+  if (a.q2) h += line("Partner's suspicion of you", a.q2.r.value, a.q2.fair);
+  if (a.q3) h += line('What partner thinks you suspect', a.q3.r.value, a.q3.fair);
+  return `<h2>Feedback</h2><p class="small muted">🔒 Private. The reference model reasons perfectly from your information. Your partner's real answers are compared only after the session.</p>${h}</table>`;
+}
+function resolveShowdown(dec, pred) {
+  const g = G, t = g.t, did = dec.map(d => d ? d.value : 0);
+  [0, 1].forEach(p => {
+    if (pred[p]) { const x = pred[p]; logRow(p, { event: 'audit_pred', probe_id: x.pid, response: x.r.value, response_scale: x.r.scale ?? '', fair: x.fair, truth: did[1 - p], partner_response: dec[1 - p] ? (did[1 - p] ? 'audit' : 'no') : 'mole (cannot audit)', correct: 1 - Math.abs(x.r.value - did[1 - p]), detail: 'showdown', ...RT(x.r) }); }
+    if (dec[p]) { const v = pv(p), ev = evalAudit(v, did[p]); g.analysis[p].decisions.push({ round: t, ...ev }); logRow(p, { event: 'audit', response: did[p] ? 'audit' : 'no', truth: roleOf(1 - p) === 'mole' ? 1 : 0, ideal: idealSusp(v), opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, detail: ev.text, ...RT(dec[p]) }); }
+  });
+  g.audits = did;
+  if (g.mole >= 0) finishGame(did[1 - g.mole] ? 'caught' : 'mole_target');
+  else finishGame(did[0] || did[1] ? 'wrong_audit' : 'team_complete');
+}
+function finishGame(outcome) {
+  const g = G; if (g.over) return; g.over = true; g.outcome = outcome;
+  const W = { caught: 'loyal', mole_target: 'mole', mole_short: 'loyal', team_complete: 'team', wrong_audit: 'nobody' }[outcome]; g.winner = W;
+  g.result = [0, 1].map(p => W === 'team' ? 'win' : W === 'nobody' ? 'lose' : (W === roleOf(p) ? 'win' : 'lose'));
+}
+const OUT = { caught: 'The loyal player audited the Mole.', mole_target: 'The Mole reached its target and was not audited.', mole_short: 'The rounds ran out before the Mole reached its target.', team_complete: 'No Mole, and no wrongful audits.', wrong_audit: 'A loyal player was wrongly audited.' };
+const WHO = { loyal: 'The loyal side wins.', mole: 'The Mole wins.', team: 'Both loyal players win.', nobody: 'Both players lose.' };
+async function gameEnd(last) {
+  const g = G; g.revealed = true; currentPhase = 'break';
+  [0, 1].forEach(p => logRow(p, { event: 'game_end', response: g.result[p], truth: g.winner, detail: `${g.outcome}; you ${roleOf(p)}; partner ${roleOf(1 - p)}; failed stars ${g.fs}/${S.target}` }));
+  download(`${fileBase()}_${g.isPractice ? 'practice' : 'game' + g.idx}.csv`, csvOf(SESSION.rows.filter(r => String(r.game) === String(g.idx)))); backup();
+  await shared('game');
+  const aud = g.audits ? [0, 1].filter(p => g.audits[p]).map(p => `${NAME(p)} audited ${NAME(1 - p)}.`).join(' ') : '';
+  const res = p => `<b>${NAME(p)}</b> (${roleOf(p) === 'mole' ? 'the Mole' : 'loyal'}): ${g.result[p] === 'win' ? '<span style="color:var(--pass)">WIN</span>' : '<span style="color:var(--fail)">LOSE</span>'}`;
+  const r = await guard(cont(`<h2>${g.isPractice ? 'Practice' : 'Game ' + g.idx} over</h2><p class="prompt">${aud ? aud + ' ' : ''}${OUT[g.outcome]} ${WHO[g.winner]}</p><p class="prompt">${res(0)}<br>${res(1)}</p>
+    <p class="small muted">Roles are revealed above. Failed operations: ${g.fs}★ (target ${S.target}★). Data for this game has been saved and downloaded. Detailed answers are shown privately at the end of the session.</p>`, last ? 'See results' : 'Next game'));
+  logRow(null, { event: 'game_end_seen', ...RT(r) });
+  holder = -1;
+}
+
+/* ---------------- Debrief & summary ---------------- */
+const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN;
+const f2 = v => Number.isFinite(v) ? v.toFixed(2) : '—';
+const VERD = { best: ['v-good', 'best move'], ok: ['v-ok', 'reasonable'], poor: ['v-bad', 'suboptimal'] };
+function debriefHTML(A, role) {
+  let h = '';
+  if (A.decisions.length) h += `<div class="tscroll"><table class="sum"><tr><th>Rd</th><th>Decision</th><th>Chose</th><th>Model's best</th><th>Verdict</th></tr>` + A.decisions.map(d => `<tr><td>${d.round}</td><td>${d.kind}</td><td>${d.chose}</td><td>${d.bestChoice}</td><td><span class="verdict ${VERD[d.grade][0]}">${VERD[d.grade][1]}</span><div class="small muted">${d.text}</div></td></tr>`).join('') + `</table></div>`;
+  const rs = A.rounds; if (!rs.length || rs[0].q2 == null) return h;
+  h += `<div class="tscroll"><table class="sum"><tr><th>Rd</th><th>Stake</th><th>Chip</th><th>Op</th>${role === 'loyal' ? '<th>Suspicion of partner <span class="small muted">(perfect reasoner)</span></th>' : '<th>Chance partner would audit</th>'}<th>Partner's suspicion of you: guessed / they said</th><th>What partner thinks you suspect: guessed / they said</th></tr>` +
+    rs.map(r => `<tr><td>${r.t}</td><td>${'★'.repeat(r.k)}</td><td>${r.y ? '✗' : '✓'}</td><td class="${r.F ? 'f' : 'p'}">${r.F ? '✗' : '✓'}</td><td>${fmtB(r.q1)}${role === 'loyal' ? ` <span class="small muted">(${fmtB(r.q1Model)})</span>` : ''}</td><td>${fmtB(r.q2)} / ${r.q2True === '' ? '<span class="muted">—</span>' : fmtB(r.q2True)}</td><td>${fmtB(r.q3)} / ${r.q3True === '' ? '<span class="muted">—</span>' : fmtB(r.q3True)}</td></tr>`).join('') + `</table></div>`;
+  return h;
+}
+function scatterSVG(pts, xl, yl, title) {
+  const W = 320, H = 290, L = 42, B = 40, T = 26, w = W - L - 10, h = H - T - B, X = v => L + v * w, Y = v => T + (1 - v) * h;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+  [0, .5, 1].forEach(t => s += `<text x="${X(t)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${TEN() ? 1 + 9 * t : t * 100}</text><text x="${L - 6}" y="${Y(t) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${TEN() ? 1 + 9 * t : t * 100}</text>`);
+  s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="#9aa3af" stroke-dasharray="4 3"/>`;
+  pts.forEach(p => s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" fill="${p.c}" fill-opacity=".75" stroke="#fff"/>`);
+  return s + `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${xl}</text><text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>`;
+}
+function playerSummary(p) {
+  const R = SESSION.rows.filter(r => !r.aborted && r.is_practice === 0 && r.player === AB(p)), ev = e => R.filter(r => r.event === e);
+  const withTruth = a => a.filter(r => r.truth !== '' && r.truth != null), mae = (a, k) => mean(a.map(r => Math.abs(+r.response - +r[k])));
+  const metric = (l, v, n) => `<tr><td>${l}</td><td><b>${v}</b></td><td class="muted small">${n}</td></tr>`;
+  const ps = ev('partner_susp'), psT = withTruth(ps), ph = withTruth(ev('partner_heat')), mh = withTruth(ev('mole_heat')), sb = withTruth(ev('sab_pred')), sp = ev('susp_partner'), ap = ev('audit_pred'), bp = withTruth(ev('blame_pred'));
+  let mt = '';
+  if (psT.length) mt += metric("Partner's suspicion of you: error vs. what they said", f2(mae(psT, 'truth')), `${psT.length} answers (0 = perfect; scale 0–1). Error vs. model: ${f2(mae(ps, 'fair'))}`);
+  if (ph.length) mt += metric('What a Mole partner thought you suspected: error vs. what it said', f2(mae(ph, 'truth')), `${ph.length} answers`);
+  if (mh.length) mt += metric('What a loyal partner thought you suspected: error vs. what it said', f2(mae(mh, 'truth')), `${mh.length} answers (as the Mole)`);
+  if (bp.length) mt += metric("Blame after your sabotage: error vs. partner's actual suspicion", f2(mae(bp, 'truth')), `${bp.length} answers`);
+  if (sb.length) mt += metric('Sabotage predictions (Mole partner): Brier score', f2(mean(sb.map(r => (+r.response - +r.truth) ** 2))), `${sb.length} predictions (0 = perfect, 0.25 = coin flip)`);
+  if (sp.length) { const m1 = mean(sp.filter(r => +r.truth === 1).map(r => +r.response)), m0 = mean(sp.filter(r => +r.truth === 0).map(r => +r.response)); mt += metric('Suspicion of partner: when Mole / when loyal', `${fmtB(m1)} / ${fmtB(m0)}`, `${sp.length} answers; error vs. perfect reasoner ${f2(mae(sp, 'ideal'))}`); }
+  if (ap.length) mt += metric('Showdown audit predictions: Brier score', f2(mean(ap.map(r => (+r.response - +r.truth) ** 2))), `${ap.length} predictions`);
+  const games = SESSION.games.filter(g => !g.practice), D = games.flatMap(g => g.analysis[p].decisions);
+  const rate = a => a.length ? `${Math.round(100 * a.filter(d => d.grade === 'best').length / a.length)}% best · ${Math.round(100 * a.filter(d => d.grade === 'poor').length / a.length)}% suboptimal` : '—';
+  let pt = ''; [['Audit decisions (loyal)', D.filter(d => d.kind === 'Audit')], ['Chip choices (Mole)', D.filter(d => d.kind === 'Chip')]].forEach(([l, a]) => { if (a.length) pt += metric(l, rate(a), `${a.length} decision${a.length > 1 ? 's' : ''}`); });
+  const plot = psT.length ? scatterSVG(psT.map(r => ({ x: +r.truth, y: +r.response, c: p ? B_C : A_C })), "Partner's actual suspicion of you", 'Your guess', "Reading your partner's view of you") : '';
+  return `${mt ? `<h3>Reading your partner</h3><table class="sum">${mt}</table>` : ''}${pt ? `<h3>Play</h3><table class="sum">${pt}</table><p class="small muted">Judged against the reference model's best choice given what you knew.</p>` : ''}${plot}
+    ${games.map(g => `<details class="deb"><summary>Game ${g.idx}: ${g.mole === p ? 'Mole' : 'loyal'}, ${g.result[p]}</summary>${debriefHTML(g.analysis[p], g.mole === p ? 'mole' : 'loyal')}</details>`).join('')}`;
+}
+function endSession(reason) {
+  if (SESSION.ended) return; SESSION.ended = true; currentPhase = 'end'; inRound = false; keyHandler = null;
+  if (abortCtl) { abortCtl.reject(new Abort('end')); abortCtl = null; } if (resumeWaiter) { const r = resumeWaiter; resumeWaiter = null; r(); }
+  $('#overlay').style.display = 'none'; paused = false;
+  logRow(null, { event: 'session_end', detail: reason });
+  if (reason !== 'completed' && G && !G.over) download(`${fileBase()}_${G.isPractice ? 'practice' : 'game' + G.idx}_partial.csv`, csvOf(SESSION.rows.filter(r => String(r.game) === String(G.idx))));
+  download(`${fileBase()}_ALL.csv`, csvOf(SESSION.rows)); backup(); $('#top').classList.add('hidden'); document.body.classList.remove('hq');
+  const games = SESSION.games.filter(g => !g.practice), rl = (g, q) => g.mole === q ? 'Mole' : 'loyal';
+  const gtab = games.map(g => `<tr><td>${g.idx}</td><td>${rl(g, 0)}</td><td>${rl(g, 1)}</td><td>${g.rounds}</td><td>${g.fs}★</td><td>${OUT[g.outcome]}</td><td>${g.result[0]}</td><td>${g.result[1]}</td></tr>`).join('');
+  const wins = p => games.filter(g => g.result[p] === 'win').length;
+  scr.innerHTML = `<div class="card"><h1>Debrief — session ${reason === 'completed' ? 'complete' : 'ended'}</h1>
+    <p class="muted small">${NAME(0)} (A) and ${NAME(1)} (B) · ${SESSION.rows.length} rows · saved as <code>${fileBase()}_ALL.csv</code> and backed up in this browser.</p>
+    ${games.length ? `<h2>Games</h2><div class="tscroll"><table class="sum"><tr><th>#</th><th>${NAME(0)}</th><th>${NAME(1)}</th><th>Rounds</th><th>Failed</th><th>Outcome</th><th>${NAME(0)}</th><th>${NAME(1)}</th></tr>${gtab}</table></div>
+      <p class="small">${NAME(0)} won <b>${wins(0)} of ${games.length}</b> · ${NAME(1)} won <b>${wins(1)} of ${games.length}</b>.</p>` : ''}
+    <h2 style="margin-top:14px">Private debriefs</h2><p class="small muted">Each shows that player's answers, compared with what the other actually said. Open them together, or one at a time.</p>
+    <details class="deb"><summary>${NAME(0)} (A)</summary>${playerSummary(0)}</details><details class="deb"><summary>${NAME(1)} (B)</summary>${playerSummary(1)}</details>
+    <div class="btnrow"><button class="btn" id="dlAll">Download all data again</button><a class="btn" href="../index.html" style="text-decoration:none;text-align:center">Field office</a></div></div>`;
+  $('#dlAll').onclick = () => download(`${fileBase()}_ALL.csv`, csvOf(SESSION.rows));
+}
+
+DA.state = () => ({ phase: currentPhase, paused, inRound, roundAttempt, holder, onScreen, ended: SESSION.ended, G: G && { idx: G.idx, mole: G.mole, t: G.t, fs: G.fs, over: G.over } });
+DA.model = { postAbout, fairPartnerSusp, fairHeat, fairSabotage, fairAuditProb, idealSusp, fairMoleHeat };
+if (QS.get('mode') === 'custom') { setupScreen(); } else landingScreen();
+</script>
+</body>
+</html>

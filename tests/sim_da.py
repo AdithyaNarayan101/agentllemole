@@ -6,7 +6,7 @@ SET = json.loads(sys.argv[3]) if len(sys.argv) > 3 else {}
 PAUSE_AT = SET.pop('_pause_at', None); HIDE_AT = SET.pop('_hide_at', None); SHOTS = SET.pop('_shots', True); STANDARD = SET.pop('_standard', False)
 os.makedirs(OUT, exist_ok=True)
 URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/double-agent.html')) + '?fast=1' + ('' if STANDARD else '&mode=custom')
-random.seed(11); W_FAIR, W_OWN = 0.6, 0.4
+random.seed(int(os.environ.get('SEED', '11'))); W_FAIR = float(os.environ.get('W_BOT', '0.6')); W_OWN = 1 - W_FAIR
 clamp = lambda v: max(0, min(100, int(round(v))))
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
@@ -19,9 +19,9 @@ with sync_playwright() as p:
     press = lambda loc: (loc.tap() if touch else loc.click())
     shot = lambda n, full=False: SHOTS and page.screenshot(path=os.path.join(OUT, f'{MODE}_{n}.png'), full_page=full)
     if STANDARD:
-        shot('landing', True); page.fill('#l_pid', 'SIM01'); press(page.locator('#quickBtn'))
+        shot('landing', True); page.fill('#l_pid', os.environ.get('PID', 'SIM01')); press(page.locator('#quickBtn'))
     else:
-        shot('setup', True); page.fill('#s_pid', 'SIM01')
+        shot('setup', True); page.fill('#s_pid', os.environ.get('PID', 'SIM01'))
         for k, v in SET.items():
             el = page.locator('#s_' + k)
             if isinstance(v, bool): el.set_checked(v)

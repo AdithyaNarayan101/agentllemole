@@ -92,6 +92,7 @@ label.tg input{width:22px;height:22px}
 details.deb{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0;background:#fff}
 details.deb summary{cursor:pointer;font-weight:700}
 .tscroll{overflow-x:auto}
+.plotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px 18px;align-items:start}
 table.sum td.rs{white-space:nowrap}
 #overlay{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #overlay .card{max-width:420px;width:100%;text-align:center}
@@ -741,7 +742,7 @@ async function instructions(kind) {
      <ul><li>Agents try to pass, but a chip fails <b>by accident ${e}%</b> of the time.</li>
      <li>A bot Mole fails <b>${s}%</b> of the time (and passes otherwise, to blend in).</li></ul>`,
     `<h2>Peeks and votes</h2>
-     ${S.peekProb > 0 ? `<p>👁 Sometimes a player secretly <b>peeks</b> at one team member's chip. Everyone sees <i>who</i> peeked at <i>whom</i>; ${S.peekVisible ? 'you also see what they saw.' : 'only the peeker sees the chip.'}</p>` : ''}
+     ${S.peekProb > 0 ? `<p>👁 Sometimes a randomly chosen player (anyone, including the Mole) secretly <b>peeks</b> at one team member's chip. Everyone sees <i>who</i> peeked at <i>whom</i>; ${S.peekVisible ? 'you also see what they saw.' : 'only the peeker sees the chip.'}</p>` : ''}
      <p>Every ${S.ejectEvery} rounds, everyone votes to <b>eject</b> a player. Most votes is ejected and their role is revealed (a tie ejects nobody).</p>
      <p><b>Agents win</b> by ejecting the Mole, or if fewer than ${S.failsToWin} missions fail in ${S.maxRounds} rounds. <b>The Mole wins</b> at ${S.failsToWin} failed missions.</p>`,
     `<h2>Thinking like the others</h2>
@@ -1380,6 +1381,61 @@ function playSummary(games) {
   if (mo.length) t += `<tr><td>Mole games won</td><td><b>${mo.filter(g => g.winner === 'mole').length} of ${mo.length}</b></td><td class="muted small">caught in ${mo.filter(g => (g.ejections || []).some(e => e.role === 'mole')).length}</td></tr>`;
   return t;
 }
+function stripSVG(jumps, title, xl) {
+  const W = 320, H = 170, L = 52, T = 26, B = 40, w = W - L - 12, h = H - T - B, X = v => L + Math.max(0, Math.min(1, v)) * w;
+  const rows = [['fail', '#d64545', T + h * 0.28], ['pass', '#1f9d55', T + h * 0.75]];
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+  [0, .25, .5, .75, 1].forEach(v => s += `<text x="${X(v)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${v * 100}</text>`);
+  rows.forEach(([lab, c, y]) => { s += `<text x="${L - 6}" y="${y + 4}" font-size="11" text-anchor="end">${lab}</text>`; jumps.filter(j => (lab === 'fail') === j.fail).forEach((j, i) => s += `<circle cx="${X(j.jump)}" cy="${y + ((i * 7) % 5 - 2) * 3}" r="5" fill="${c}" fill-opacity=".7"/>`); });
+  return s + `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${xl} (points)</text></svg>`;
+}
+// per-question agreement: x = τ with your own view, y = τ with the bot; above the diagonal = closer to the bot
+function tauScatterSVG(pts, title) {
+  const W = 320, H = 300, L = 44, B = 40, T = 26, w = W - L - 12, h = H - T - B, X = v => L + (v + 1) / 2 * w, Y = v => T + (1 - (v + 1) / 2) * h;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text>`;
+  s += `<polygon points="${X(-1)},${Y(-1)} ${X(1)},${Y(1)} ${X(-1)},${Y(1)}" fill="#e7f5ef"/><polygon points="${X(-1)},${Y(-1)} ${X(1)},${Y(1)} ${X(1)},${Y(-1)}" fill="#fdf3e4"/><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="none" stroke="#e2e5ea"/>`;
+  [-1, 0, 1].forEach(v => s += `<text x="${X(v)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${v}</text><text x="${L - 6}" y="${Y(v) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${v}</text>`);
+  s += `<line x1="${X(-1)}" y1="${Y(-1)}" x2="${X(1)}" y2="${Y(1)}" stroke="#9aa3af" stroke-dasharray="4 3"/><text x="${X(-0.95)}" y="${Y(0.88)}" font-size="10" fill="#2a9d8f">closer to the bot</text><text x="${X(0.95)}" y="${Y(-0.92)}" font-size="10" text-anchor="end" fill="#c08a00">closer to your own view</text>`;
+  pts.forEach((p, i) => s += `<circle cx="${X(p.x) + ((i * 13) % 7 - 3)}" cy="${Y(p.y) + ((i * 7) % 5 - 2)}" r="4.5" fill="#2f6fed" fill-opacity=".7" stroke="#fff"/>`);
+  const above = pts.filter(p => p.y > p.x).length;
+  return s + `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">Agreement with your own view (τ)</text><text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">Agreement with the bot (τ)</text></svg>` +
+    `<div class="small muted" style="text-align:center">${above} of ${pts.length} questions closer to the bot (questions where the two rankings differ)</div>`;
+}
+function legend(items) { return `<div class="small muted" style="text-align:center">${items.map(([c, t]) => `<span style="color:${c}">●</span> ${t}`).join(' &nbsp; ')}</div>`; }
+// bubble matrix for rank-vs-rank answers (bubble area = how often)
+function bubbleSVG(pairs, xl, yl, title, color = '#2a9d8f') {
+  const n = Math.max(2, ...pairs.flat()), W = 320, H = 300, L = 44, B = 40, T = 26, w = W - L - 12, h = H - T - B;
+  const X = v => L + (v - 0.5) / n * w, Y = v => T + (n - v + 0.5) / n * h, cnt = {};   // rank 1 at the bottom-left, so agreement is the rising diagonal
+  pairs.forEach(([x, y]) => { const k = x + ',' + y; cnt[k] = (cnt[k] || 0) + 1; });
+  const mx = Math.max(...Object.values(cnt)), rmax = Math.min(w, h) / n / 2 * 0.95;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+  for (let k = 1; k <= n; k++) s += `<rect x="${X(k) - w / n / 2}" y="${Y(k) - h / n / 2}" width="${w / n}" height="${h / n}" fill="#e7f5ef"/><text x="${X(k)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${k}</text><text x="${L - 6}" y="${Y(k) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${k}</text>`;
+  for (const k in cnt) { const [x, y] = k.split(',').map(Number); s += `<circle cx="${X(x)}" cy="${Y(y)}" r="${Math.max(2.5, rmax * Math.sqrt(cnt[k] / mx))}" fill="${color}" fill-opacity=".75"/>`; }
+  const agree = pairs.filter(([x, y]) => x === y).length;
+  return s + `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${xl}</text><text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>` +
+    `<div class="small muted" style="text-align:center">Shaded diagonal = same rank. Exact matches: ${pairs.length ? Math.round(100 * agree / pairs.length) : 0}% of ${pairs.length}</div>`;
+}
+function groupedBarsSVG(cats, series, title, xl, yl, percent = false) {
+  const W = 320, H = 230, L = 40, T = 26, B = 40, w = W - L - 10, h = H - T - B, mx = percent ? 112 : Math.max(1, ...series.flatMap(s => s.vals)) * 1.15;
+  const gw = w / cats.length, bw = gw * 0.8 / series.length;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text><line x1="${L}" y1="${T + h}" x2="${L + w}" y2="${T + h}" stroke="#9aa3af"/>`;
+  cats.forEach((c, i) => { series.forEach((sr, j) => { const v = sr.vals[i], bh = v / mx * h, x = L + i * gw + gw * 0.1 + j * bw; s += `<rect x="${x}" y="${T + h - bh}" width="${bw - 2}" height="${bh}" fill="${sr.c}" rx="2"/>${v ? `<text x="${x + bw / 2 - 1}" y="${T + h - bh - 3}" font-size="9" text-anchor="middle">${v}${percent ? '%' : ''}</text>` : ''}`; }); s += `<text x="${L + i * gw + gw / 2}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${c}</text>`; });
+  return s + `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${xl}</text><text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>` + legend(series.map(sr => [sr.c, sr.name]));
+}
+function seriesSVG(series, title, xl, yl, lo, hi) {
+  const W = 320, H = 220, L = 40, T = 26, B = 38, w = W - L - 10, h = H - T - B, n = Math.max(2, ...series.map(s => s.vals.length));
+  const X = i => L + i / (n - 1) * w, Y = v => T + (hi - v) / (hi - lo) * h;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+  [lo, (lo + hi) / 2, hi].forEach(v => s += `<line x1="${L}" y1="${Y(v)}" x2="${L + w}" y2="${Y(v)}" stroke="#eef0f3"/><text x="${L - 5}" y="${Y(v) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${v}</text>`);
+  series.filter(sr => sr.vals.length).forEach(sr => { s += `<path d="${sr.vals.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" stroke="${sr.c}" stroke-width="2"/>`; sr.vals.forEach((v, i) => s += `<circle cx="${X(i)}" cy="${Y(v)}" r="2.6" fill="${sr.c}"/>`); });
+  return s + `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${xl}</text><text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>` + legend(series.filter(sr => sr.vals.length).map(sr => [sr.c, sr.name]));
+}
+function stackedSVG(rows, title, keys) {
+  const W = 320, rowH = 26, T = 26, L = 112, w = W - L - 10, H = T + rows.length * rowH + 10;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text>`;
+  rows.forEach((r, i) => { let x = L; const y = T + i * rowH; s += `<text x="${L - 6}" y="${y + 15}" font-size="10.5" text-anchor="end">${r.l}</text>`; r.parts.forEach((p, j) => { if (p > 0) { s += `<rect x="${x}" y="${y + 3}" width="${p * w}" height="${rowH - 8}" fill="${keys[j][0]}"/>${p > 0.12 ? `<text x="${x + p * w / 2}" y="${y + 16}" font-size="10" fill="#fff" text-anchor="middle">${Math.round(p * 100)}%</text>` : ''}`; x += p * w; } }); });
+  return s + `</svg>` + legend(keys);
+}
 function endSession(reason) {
   if (SESSION.ended) return; SESSION.ended = true; currentPhase = 'end'; inRound = false; keyHandler = null;
   if (abortCtl) { abortCtl.reject(new Abort('end')); abortCtl = null; }
@@ -1414,22 +1470,63 @@ function endSession(reason) {
   if (sm.pk.length) mt += metric('"What did they see?" correct', pct(sm.pkAcc), `${sm.pk.length} probes; perfect reasoner ${pct(sm.pkIdealAcc)}`);
   if (sm.sp.length) mt += metric('As Mole: error reading suspicion of you', f2(sm.spMAE), `${sm.sp.length} probes`);
   if (sm.jumps.length) mt += metric('As Mole: suspicion jump of your fails vs. passes', `${f2(sm.failJump)} / ${f2(sm.passJump)}`, 'mean rise in bots\' suspicion a fail would cause, on missions where you failed / passed (strategic = lower when failing)');
-  let plots = '';
+  // ---------- plots: everything the data supports, for both answer formats ----------
+  const RR = SESSION.rows.filter(r => !r.aborted && r.is_practice === 0), EV = e => RR.filter(r => r.event === e);
+  const P = [];   // [title-for-index, svg]
+  const tau = a => a.filter(v => v !== '' && Number.isFinite(+v)).map(Number);
+  const distRows = (pairsList) => { const mx = Math.max(1, ...pairsList.flatMap(p => p.pairs.map(([a, b]) => Math.abs(a - b)))); const ks = Array.from({ length: Math.min(mx, 4) + 1 }, (_, i) => i);
+    return { cats: ks.map(k => k === 4 && mx > 4 ? '4+' : String(k)), series: pairsList.map(p => ({ name: p.name, c: p.c, vals: ks.map(k => p.pairs.length ? Math.round(100 * p.pairs.filter(([a, b]) => (k === 4 ? Math.abs(a - b) >= 4 : Math.abs(a - b) === k)).length / p.pairs.length) : 0) })) }; };
+  const distSVG = (pairsList, title) => { const d = distRows(pairsList); return groupedBarsSVG(d.cats, d.series, title, 'Places off (0 = exact)', '% of answers', true) + `<div class="small muted" style="text-align:center">Mean places off: ${pairsList.map(p => `${p.name} ${(p.pairs.reduce((s, [a, b]) => s + Math.abs(a - b), 0) / Math.max(1, p.pairs.length)).toFixed(2)}`).join(' · ')}</div>`; };
+  // 1. own suspicion vs perfect reasoner
+  const rkItems = EV('rank'), sumR = EV('rank_summary');
+  if (rkItems.length) {
+    P.push(bubbleSVG(rkItems.map(r => [+r.ideal_rank, +r.response]), 'Perfect reasoner\'s rank', 'Your rank', 'Your suspicion ranking vs. perfect reasoner'));
+    P.push(distSVG([{ name: 'vs. perfect reasoner', c: '#2f6fed', pairs: rkItems.map(r => [+r.ideal_rank, +r.response]) }], 'Your suspicion ranking: how far off'));
+  }
+  if (sm.rat.length) P.push(scatterSVG(sm.rat.map(r => ({ x: +r.ideal_full, y: +r.response, c: r.truth ? '#d64545' : '#2f6fed' })), 'Perfect reasoner (%)', 'Your rating (%)', 'Suspicion ratings vs. perfect reasoner') + legend([['#d64545', 'the real Mole'], ['#2f6fed', 'agents']]));
+  // 3. ranking from a bot's view: vs the bot (fair) and vs your own view
+  const brItems = EV('belief_rank');
+  if (brItems.length) {
+    P.push(bubbleSVG(brItems.map(r => [+r.fair_rank, +r.response]), "Bot's rank (fair)", 'Your answer', "From a bot's view: you vs. the bot"));
+    P.push(bubbleSVG(brItems.map(r => [+r.own_rank, +r.response]), 'Your own rank', 'Your answer', "From a bot's view: you vs. your own view", '#e9a23b'));
+    const div = brItems.filter(r => +r.fair_rank !== +r.own_rank);   // only players where the two benchmarks disagree
+    P.push(distSVG([{ name: 'vs. the bot', c: '#2a9d8f', pairs: div.map(r => [+r.fair_rank, +r.response]) }, { name: 'vs. your own view', c: '#e9a23b', pairs: div.map(r => [+r.own_rank, +r.response]) }], "From a bot's view: how far off") +
+      `<p class="small muted" style="text-align:center">Only players the bot and you rank differently. Perspective-taking = green piled at 0.</p>`);
+    const sumB = sm.brs.filter(r => r.tau_fair !== '' && r.tau_own !== '' && Number.isFinite(+r.tau_fair) && Number.isFinite(+r.tau_own) && +r.tau_fair_own < 0.99);
+    if (sumB.length) P.push(tauScatterSVG(sumB.map(r => ({ x: +r.tau_own, y: +r.tau_fair })), "Each question: closer to the bot or to you?"));
+  }
   if (sm.brs.length) {
-    plots += barsSVG([{ l: 'with the bot', v: sm.div.length ? sm.divTauBot : sm.brTauBot, c: '#2a9d8f' }, { l: 'with your own view', v: sm.div.length ? sm.divTauOwn : sm.brTauOwn, c: '#e9a23b' }], "Your answers from a bot's view match…", 'Rank agreement τ');
-    if (sm.regR) plots += barsSVG([{ l: "Bot's ranking", v: sm.regR.b1, c: '#2a9d8f' }, { l: 'Your own ranking', v: sm.regR.b2, c: '#e9a23b' }], 'What your answers follow', 'Regression weight');
-  } else if (sm.srs.length) {
-    plots += barsSVG([{ l: 'you placed right', v: sm.srYou, c: '#2a9d8f' }, { l: 'ranking τ', v: sm.srTau, c: '#8e5cd9' }], "Reading bots' suspicion of you", 'Score');
+    P.push(barsSVG([{ l: 'with the bot', v: sm.div.length ? sm.divTauBot : sm.brTauBot, c: '#2a9d8f' }, { l: 'with your own view', v: sm.div.length ? sm.divTauOwn : sm.brTauOwn, c: '#e9a23b' }], "Answers from a bot's view match…", 'Rank agreement τ'));
+    if (sm.regR) P.push(barsSVG([{ l: "Bot's ranking", v: sm.regR.b1, c: '#2a9d8f' }, { l: 'Your own ranking', v: sm.regR.b2, c: '#e9a23b' }], 'What your answers follow', 'Regression weight'));
   }
   if (sm.bp.length) {
-    const pts = sm.bp.map(r => ({ x: +r.fair_belief, y: +r.response, c: Math.abs(r.fair_belief - r.own_belief) > 0.2 ? '#d64545' : '#2f6fed' }));
-    plots += scatterSVG(pts, "Bot's belief (%)", 'Your answer (%)', 'Belief probes');
-    plots += `<p class="small muted" style="text-align:center"><span style="color:#d64545">●</span> bot's view differs from yours by &gt;20 pts &nbsp; <span style="color:#2f6fed">●</span> similar views. Dashed line = perfect.</p>`;
-    if (sm.reg) plots += barsSVG([{ l: "Bot's belief", v: sm.reg.b1, c: '#2a9d8f' }, { l: 'Your own belief', v: sm.reg.b2, c: '#e9a23b' }], 'What your answers follow', 'Regression weight');
-  } else if (sm.sp.length) {
-    plots += scatterSVG(sm.sp.map(r => ({ x: +r.fair_belief, y: +r.response, c: '#d64545' })), "Bot's suspicion of you (%)", 'Your answer (%)', 'Reading suspicion (as Mole)');
+    P.push(scatterSVG(sm.bp.map(r => ({ x: +r.fair_belief, y: +r.response, c: Math.abs(r.fair_belief - r.own_belief) > 0.2 ? '#d64545' : '#2f6fed' })), "Bot's belief (fair, %)", 'Your answer (%)', 'Belief questions: you vs. the bot') + legend([['#d64545', "bot's view differs from yours by > 20 pts"], ['#2f6fed', 'similar views']]));
+    P.push(scatterSVG(sm.bp.map(r => ({ x: +r.own_belief, y: +r.response, c: '#e9a23b' })), 'Your own belief (%)', 'Your answer (%)', 'Belief questions: you vs. your own view'));
+    if (sm.reg) P.push(barsSVG([{ l: "Bot's belief", v: sm.reg.b1, c: '#2a9d8f' }, { l: 'Your own belief', v: sm.reg.b2, c: '#e9a23b' }], 'What your answers follow', 'Regression weight'));
   }
-  if (sm.rat.length && !sm.bp.length) plots += scatterSVG(sm.rat.map(r => ({ x: +r.ideal_full, y: +r.response, c: r.truth ? '#d64545' : '#2f6fed' })), 'Perfect reasoner (%)', 'Your rating (%)', 'Suspicion ratings');
+  // 4. learning across the session
+  const curve = (rows, f) => rows.map(r => +r[f]).filter(Number.isFinite);
+  const c1 = curve(sumR, 'tau_ideal'), c2 = curve(sm.brs, 'tau_fair');
+  if (c1.length > 2 || c2.length > 2) P.push(seriesSVG([{ name: 'own ranking vs. perfect reasoner', c: '#2f6fed', vals: c1 }, { name: "bot's view vs. bot", c: '#2a9d8f', vals: c2 }], 'Agreement over the session (τ)', 'Question number', 'τ', -1, 1));
+  // 5. as the Mole: reading suspicion of you
+  const srItems = EV('susp_rank');
+  if (srItems.length) {
+    P.push(bubbleSVG(srItems.map(r => [+r.fair_rank, +r.response]), "Bot's rank (fair)", 'Your answer', 'As Mole: how a bot ranks everyone', '#8e5cd9'));
+    P.push(distSVG([{ name: 'vs. the bot', c: '#8e5cd9', pairs: srItems.map(r => [+r.fair_rank, +r.response]) }, { name: 'vs. your own view', c: '#e9a23b', pairs: srItems.map(r => [+r.own_rank, +r.response]) }], 'As Mole: how far off'));
+  }
+  if (sm.sp.length) P.push(scatterSVG(sm.sp.map(r => ({ x: +r.fair_belief, y: +r.response, c: '#8e5cd9' })), "Bot's suspicion of you (%)", 'Your answer (%)', 'As Mole: reading suspicion of you'));
+  // 6. as the Mole: did you fail when the blame would spread?
+  if (sm.jumps.length) P.push(stripSVG(sm.jumps, 'As Mole: when you chose to fail', "Rise in bots' suspicion a fail would cause") + `<p class="small muted" style="text-align:center">A strategic Mole fails when the rise is small (blame spreads) and passes when it is large (it would be exposed).</p>`);
+  // 7. reading hidden peeks
+  if (sm.pk.length) P.push(scatterSVG(sm.pk.map(r => ({ x: +r.ideal_full, y: +r.response, c: +r.truth ? '#d64545' : '#2f6fed' })), 'Perfect reasoner: chance it saw FAIL (%)', 'Your answer (%)', '"What did they see?"') + legend([['#d64545', 'it really saw FAIL'], ['#2f6fed', 'it really saw PASS']]));
+  // 8. vote predictions
+  if (sm.vp.length) P.push(barsSVG([{ l: 'your predictions', v: sm.vpAcc, c: '#2a9d8f' }, { l: 'chance', v: sm.vpChance, c: '#9aa3af' }], 'Predicting how a bot votes', 'Proportion correct'));
+  // 9. decision quality by type
+  const DEC = games.flatMap(g => (g.analysis?.decisions || []).map(d => ({ ...d, role: g.role })));
+  const kinds = [['Team pick', 'agent', 'Team picks (Agent)'], ['Vote', 'agent', 'Votes (Agent)'], ['Team pick', 'mole', 'Team picks (Mole)'], ['Chip', 'mole', 'Chips (Mole)'], ['Vote', 'mole', 'Votes (Mole)']]
+    .map(([k, r, l]) => ({ l, a: DEC.filter(d => d.kind === k && d.role === r) })).filter(x => x.a.length);
+  if (kinds.length) P.push(stackedSVG(kinds.map(x => ({ l: x.l, parts: ['best', 'ok', 'poor'].map(gr => x.a.filter(d => d.grade === gr).length / x.a.length) })), 'Quality of your decisions', [['#1f9d55', 'best'], ['#c08a00', 'reasonable'], ['#d64545', 'suboptimal']]));
+  const plots = P.length ? `<div class="plotgrid">${P.map(x => `<div>${x}</div>`).join('')}</div>` : '';
   scr.innerHTML = `<div class="card"><h1>Thanks — session ${reason === 'completed' ? 'complete' : 'ended'}</h1>
     <p class="muted small">Participant ${S.pid || 'anon'} · ${SESSION.rows.length} rows · data downloaded as <code>${fileBase()}_ALL.csv</code> and backed up in this browser.</p>
     ${games.length ? `<h2>Games</h2><table class="sum"><tr><th>#</th><th>Role</th><th>Mole</th><th>Rounds</th><th>Fails</th><th>Outcome</th><th>You</th></tr>${gtab}</table>` : ''}

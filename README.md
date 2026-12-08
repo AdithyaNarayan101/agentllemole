@@ -8,6 +8,8 @@ tasks/inside-job.html Inside Job — Agents & the Mole (theory of mind in social
 tasks/double-agent.html Double Agent — two-agent trust/suspicion game (1st–3rd order ToM)
 tests/sim.py          headless simulated participant for Inside Job (Playwright)
 tests/sim_da.py       headless simulated participant for Double Agent
+analysis/             Jupyter notebooks: inside_job_analysis.ipynb, double_agent_analysis.ipynb
+data/                 put participants' *_ALL.csv files in data/inside_job/ and data/double_agent/; data/example/ has simulated sessions
 NOTES.md              hypotheses, predictions, analysis plan
 ```
 
@@ -143,3 +145,38 @@ Every row also has `your_chip`, `partner_chip`, `outcome`, `stake`, `score`, all
 - **As the Mole vs. a disciplined R:** a full-depth (3rd-order) player wins about 51%, a 1st-order one 16%, reckless play 0%.
 - **As loyal with a Mole R:** a 2nd-order player wins about 92%, a 0th/1st-order one about 69%.
 - **Overall:** win rates rise or stay flat with depth when depth is treated as capacity, and the step falls where the partner's own depth is reached. See NOTES.md.
+
+---
+
+## Analysis notebooks
+
+`analysis/inside_job_analysis.ipynb` and `analysis/double_agent_analysis.ipynb` each:
+- load every `*_ALL.csv` in `data/inside_job/` or `data/double_agent/`, and stack them (duplicate downloads are removed)
+- drop practice games and rounds interrupted by a pause (`aborted = 1`)
+- compute every measure below, with plots
+- save a per-participant results table as a CSV
+
+To try them on the simulated example sessions, set `IJ_DATA=../data/example/inside_job` or `DA_DATA=../data/example/double_agent` (environment variables), or edit `DATA_DIR` in the first code cell. Requirements: pandas, numpy, scipy, matplotlib, statsmodels.
+
+**Inside Job notebook**
+1. Settings, events and data quality: pauses, restarts, input types, response times, chip-flip onset lag.
+2. Game outcomes by role.
+3. Own suspicion vs. the perfect reasoner: Kendall τ-b per ranking, how often the real Mole was ranked first, a rank-vs-rank matrix, and τ by round. In percent format: correlation, MAE, Brier score and calibration.
+4. Perspective-taking: τ with the fair answer vs. τ with your own view, on all and on diagnostic questions. Regression `answer ~ fair + own` on 0–1-normalised ranks gives the fair weight and the egocentric weight. A mixed model with random slopes runs when there are 5 or more participants. A split by `x_is_mole`.
+5. As the Mole: placing yourself in a bot's ranking.
+6. "What did X see?": accuracy, accuracy of the perfect reasoner, correlation with `ideal_full`, Brier score.
+7. Vote predictions vs. chance.
+8. Decision quality by role and decision type: share best / poor, and regret = |opt_best − opt_value|.
+9. Mole strategy: the suspicion jump a fail would cause, from `cf_fail − cf_pass`, and the logistic slope of `fail ~ jump`.
+10. The real Mole's rank over rounds (you vs. the perfect reasoner), and the per-participant table.
+
+**Double Agent notebook**
+1. Settings and data quality.
+2. Win rates by role × partner type, how games ended, and showdowns.
+3. 0th order: suspicion vs. `ideal` (MAE, r, Brier score against the truth, calibration).
+4. 1st order: R's suspicion of you vs. `fair`, and the egocentric test of answer − fair in your own misfire rounds compared with other rounds.
+5. 2nd order: what R thinks you suspect, regressed as `answer ~ fair + own suspicion`.
+6. Predictions: sabotage (fair vs. the reckless stake rate) and audits (fair vs. actual, Brier score).
+7. Decisions: showdown audits against the 50% rule, and chip choices (share best, regret, fail rate by stake).
+8. Depth profile: accuracy at orders 0–3 per participant.
+9. R's suspicion of you over rounds (actual / fair / your estimate), and the per-participant table.

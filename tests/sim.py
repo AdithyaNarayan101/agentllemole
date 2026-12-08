@@ -12,8 +12,8 @@ SHOTS = SET.pop('_shots', True)
 STANDARD = SET.pop('_standard', False)
 os.makedirs(OUT, exist_ok=True)
 URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/inside-job.html')) + '?fast=1&debug=1&mode=custom'
-random.seed(7)
-W_BOT, W_OWN = 0.6, 0.4
+random.seed(int(os.environ.get('SEED', '7')))
+W_BOT = float(os.environ.get('W_BOT', '0.6')); W_OWN = 1 - W_BOT
 KEYP = float(os.environ.get('KEYP', '0.3'))
 clamp = lambda v: max(0, min(100, int(round(v))))
 
@@ -40,10 +40,10 @@ def run():
             else: loc.click()
         shot = lambda name: SHOTS and page.screenshot(path=os.path.join(OUT, f'{MODE}_{name}.png'), full_page=(name in ('summary','setup')))
         if STANDARD:
-            shot('landing'); page.fill('#l_pid', 'SIM01'); press('#quickBtn')
+            shot('landing'); page.fill('#l_pid', os.environ.get('PID', 'SIM01')); press('#quickBtn')
         else:
           shot('setup')
-          page.fill('#s_pid', 'SIM01')
+          page.fill('#s_pid', os.environ.get('PID', 'SIM01'))
           for k, v in SET.items():
             el = page.locator('#s_' + k)
             if isinstance(v, bool):

@@ -206,7 +206,7 @@ if (isTouch) document.documentElement.classList.add('touch');
 const DEFAULTS = {
   pidA: '', pidB: '', nGames: 6, rounds: 9, stakesOn: true, accident: 0.10, s1: 0.3, s2: 0.6, s3: 0.9,
   threshold: 0.5, margins: '-0.15, 0, 0.15', prior: 0.5, depth: 'strategic', roleMode: 'balanced',
-  probes: false, answerScale: 'ten', practice: true, feedback: false, target: 5, bothMoles: false, loyalChoose: false, accidentsOn: true, seed: ''
+  probes: false, answerScale: 'ten', practice: true, feedback: false, target: 5, bothMoles: true, loyalChoose: true, accidentsOn: true, baitRate: 0.1, seed: ''
 };
 let S = { ...DEFAULTS }, PRESET = 'custom';
 const YOU_C = '#374151', PART_C = '#2a9d8f', A_C = '#3a5ba0', B_C = '#b5653a';
@@ -220,11 +220,13 @@ let rng = makeRng(1);
 const clampP = p => Math.min(1 - 1e-6, Math.max(1e-6, +p));
 const E = () => clampP(S.accident);
 const sOf = k => clampP([0, S.s1, S.s2, S.s3][k]);
+// how often a LOYAL agent's chip fails, as the model sees it: accidents, plus deliberate baits when baiting is allowed
+const EL = () => S.loyalChoose ? clampP(E() + (1 - E()) * S.baitRate) : E();
 // heat: from the Mole's own view, the expected (naive) suspicion its loyal partner has of it.
 // rs: [{k, F, m}] (m = Mole's chip). The partner's chip is unknown to the Mole only when F=1 and m=1.
 function heatFromMoleView(rs, prior = S.prior) {
   const amb = []; rs.forEach((r, i) => { if (r.F && r.m === 1) amb.push(i); });
-  const e = E(); let tot = 0;
+  const e = EL(); let tot = 0;
   const n = Math.min(amb.length, 12);
   for (let mask = 0; mask < (1 << n); mask++) {
     let w = 1, lm = prior, ll = 1 - prior;
@@ -246,7 +248,7 @@ let MARGINS = [-0.1, 0.1, 0.3];
 function parseMargins() { const m = String(S.margins).split(/[ ,;]+/).map(Number).filter(Number.isFinite); MARGINS = m.length ? m : [0.1]; }
 function stratFailProb(past, k, margin) {
   const h = heatFromMoleView(past.concat([{ k, F: 1, m: 1 }]));
-  return h < S.threshold - margin ? sOf(k) : E();
+  return h < S.threshold - margin ? sOf(k) : EL();
 }
 function failProb(model, past, k, margin) { return model === 'flat' ? clampP((S.s1 + S.s2 + S.s3) / 3) : model === 'naive' || margin === 'reckless' ? sOf(k) : stratFailProb(past, k, margin); }
 // a wary partner judging YOU allows for every kind of Mole, reckless included (a human might play any way)
@@ -260,7 +262,7 @@ function enumOther(rounds, obs) {
   return out;
 }
 function seqLik(rounds, x, model, margin) {   // P(other's chip history x | other is a Mole with this nerve) and | loyal
-  let lm = 1, ll = 1; const past = [], e = E();
+  let lm = 1, ll = 1; const past = [], e = EL();
   rounds.forEach((r, i) => { const pf = failProb(model, past, r.k, margin); lm *= x[i] ? pf : 1 - pf; ll *= x[i] ? e : 1 - e; past.push({ k: r.k, F: r.F, m: x[i] }); });
   return { lm, ll };
 }
@@ -336,7 +338,7 @@ function evalChip(g, k, choice) {
 }
 // probability the (loyal) partner's suspicion is over the audit line after this round, given your chip v
 function catchProbAfter(g, k, v) {
-  const e = E(); let tot = 0;
+  const e = EL(); let tot = 0;
   for (const zc of [0, 1]) {
     const pz = zc ? e : 1 - e, F = (v || zc) ? 1 : 0;
     const rs = g.rounds.concat([{ t: g.t, k, y: v, z: zc, F }]);
@@ -368,7 +370,7 @@ const COLS = ['participant', 'player', 'partner_id', 'session_id', 'task_version
   'response', 'response_scale', 'partner_response', 'truth', 'fair', 'own_view', 'ideal', 'correct', 'opt_value', 'opt_best', 'opt_grade', 'your_chip', 'partner_chip', 'outcome',
   'failed_stars', 'result', 'rt_ms', 'input', 'onset_intended', 'onset_actual', 'response_t', 'probe_id', 'detail',
   'n_games', 'rounds', 'stakes_on', 'accident_rate', 's1', 's2', 's3', 'threshold', 'margins', 'prior', 'depth', 'role_mode',
-  'probes_on', 'answer_scale', 'practice_on', 'feedback_on', 'target', 'both_moles', 'loyal_choose', 'accidents_on', 'chip_choice', 'seed', 'user_agent', 'viewport'];
+  'probes_on', 'answer_scale', 'practice_on', 'feedback_on', 'target', 'both_moles', 'loyal_choose', 'accidents_on', 'bait_rate', 'chip_choice', 'seed', 'user_agent', 'viewport'];
 const r3 = v => (v == null || v === '' || Number.isNaN(v)) ? '' : (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 const isMole = (g, p) => g.mole === p || g.mole === 2;
 const roleOf = p => G && isMole(G, p) ? 'mole' : 'loyal';
@@ -382,7 +384,7 @@ function logRow(p, o) {            // p = 0 (A) / 1 (B) / null (both / session)
     failed_stars: g.fs ?? '', result: p != null && g.result ? g.result[p] : '',
     n_games: S.nGames, rounds: S.rounds, stakes_on: S.stakesOn ? 1 : 0, accident_rate: S.accident, s1: S.s1, s2: S.s2, s3: S.s3, threshold: S.threshold, margins: String(S.margins), prior: S.prior,
     depth: S.depth, role_mode: S.roleMode, probes_on: +S.probes, answer_scale: S.answerScale, practice_on: +S.practice, feedback_on: +S.feedback,
-    target: S.target, both_moles: S.bothMoles ? 1 : 0, loyal_choose: S.loyalChoose ? 1 : 0, accidents_on: S.accidentsOn ? 1 : 0, seed: S.seed, user_agent: navigator.userAgent, viewport: innerWidth + 'x' + innerHeight, _inRound: inRound
+    target: S.target, both_moles: S.bothMoles ? 1 : 0, loyal_choose: S.loyalChoose ? 1 : 0, accidents_on: S.accidentsOn ? 1 : 0, bait_rate: S.loyalChoose ? S.baitRate : '', seed: S.seed, user_agent: navigator.userAgent, viewport: innerWidth + 'x' + innerHeight, _inRound: inRound
   };
   for (const k in o) row[k] = typeof o[k] === 'number' ? r3(o[k]) : o[k];
   SESSION.rows.push(row); return row;
@@ -575,7 +577,7 @@ function landingScreen() {
     <p class="hqbrief">Sit together with one phone, tablet or computer. You'll pass it back and forth: each of you takes private turns while the other looks away, and you watch the results together.</p>
     <div class="hqids"><label class="hqid">PLAYER A <input type="text" id="l_pidA" placeholder="e.g. P001" autocomplete="off"></label><label class="hqid">PLAYER B <input type="text" id="l_pidB" placeholder="e.g. P002" autocomplete="off"></label></div>
     <div class="hqopts">
-      <button class="hqopt" id="quickBtn"><span class="tag">STANDARD</span><span class="h">Standard operation</span><span class="d">${DEFAULTS.nGames} games · ${DEFAULTS.rounds} rounds · showdown at ${DEFAULTS.target}★ failed</span><span class="go">Begin briefing →${isTouch ? '' : '<kbd>Enter</kbd>'}</span></button>
+      <button class="hqopt" id="quickBtn"><span class="tag">STANDARD</span><span class="h">Standard operation</span><span class="d">${DEFAULTS.nGames} games · ${DEFAULTS.rounds} rounds · showdown at ${DEFAULTS.target}★ failed${DEFAULTS.bothMoles ? ' · two Moles possible' : ''}${DEFAULTS.loyalChoose ? ' · baiting' : ''}</span><span class="go">Begin briefing →${isTouch ? '' : '<kbd>Enter</kbd>'}</span></button>
       <button class="hqopt alt" id="customBtn"><span class="tag">CLEARANCE REQUIRED</span><span class="h">Custom operation</span><span class="d">Set games, rounds, stakes, accident rate, who can be the Mole, questions…</span><span class="go">Open mission file →</span></button>
     </div><div id="lobbyMsg" class="small" style="color:#ff8a8a;margin-top:10px"></div>
     <div class="hqfoot"><a href="double-agent.html" style="color:#8a94a1">Play against a bot instead →</a> &nbsp;·&nbsp; CLASSIFIED · Nothing is uploaded</div></div>`;
@@ -603,6 +605,7 @@ function setupScreen() {
     ${num('rounds', 'Rounds per game (trials)', '', 3, 20, 1)}
     ${num('prior', 'Chance your partner is the Mole, when you are loyal', '"random" mode only; balanced = 0.5', 0.05, 0.95, 0.05)}
     ${num('accident', 'Accident rate', 'a loyal chip misfires; used only when Accidents is on', 0, 0.5, 0.05)}
+    ${num('baitRate', 'Assumed bait rate', 'for the reference model only: how often it expects a loyal player to fail on purpose', 0, 0.5, 0.05)}
     ${num('target', "Mole's target (failed ★)", 'showdown when failed stars reach this', 1, 40, 1)}
     ${num('threshold', 'Model audit line', 'used only for the reference answers', 0.3, 0.95, 0.05)}
     ${num('s1', 'Model sabotage rate, stake 1', 'reference model only', 0, 1, 0.05)}
@@ -634,7 +637,7 @@ function setupScreen() {
 function launch() {
   const cl = (v, a, b) => Math.max(a, Math.min(b, +v));
   S.target = cl(S.target | 0, 1, 60); S.nGames = cl(S.nGames | 0, 1, 30); S.rounds = cl(S.rounds | 0, 3, 20); S.prior = S.roleMode === 'balanced' ? 0.5 : cl(S.prior, 0.05, 0.95);
-  S.accident = S.accidentsOn ? cl(S.accident, 0, 0.5) : 0; S.threshold = cl(S.threshold, 0.3, 0.95); ['s1', 's2', 's3'].forEach(k => S[k] = cl(S[k], 0, 1)); parseMargins(); S.margins = MARGINS.join(', ');
+  S.accident = S.accidentsOn ? cl(S.accident, 0, 0.5) : 0; S.baitRate = cl(S.baitRate, 0, 0.5); S.threshold = cl(S.threshold, 0.3, 0.95); ['s1', 's2', 's3'].forEach(k => S[k] = cl(S[k], 0, 1)); parseMargins(); S.margins = MARGINS.join(', ');
   if (S.seed === '') S.seed = String(Math.floor(Math.random() * 1e9));
   let h = 2166136261; for (const ch of String(S.seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } rng = makeRng(h);
   P[0].pid = S.pidA; P[1].pid = S.pidB;

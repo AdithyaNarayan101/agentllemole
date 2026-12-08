@@ -127,15 +127,34 @@ A two-player social-deduction game: you and a bot partner (Agent R). It opens on
 - **No dead rounds or dead decisions:** the game ends at the showdown or when the rounds run out. There are no mid-game audits, because with a showdown coming they could never change the result.
 - **Data:** `game_end` rows give `response` = win/lose and `truth` = winner (loyal / mole / team / nobody). Every row carries `failed_stars` and `result`. A `showdown` row marks when it happened.
 
-### Allow baiting: loyal agents choose their chips (setting, off by default)
+### Allow baiting: loyal agents choose their chips (setting, **on by default**)
 - **You choose:** as a loyal agent you choose **Support** or **Fail on purpose** each operation, e.g. to test your partner. A chosen support still misfires by accident at the usual rate, so failures stay ambiguous.
 - **The bot R** never fails on purpose when it's loyal. It reads your deliberate failures like any other failure, so they raise its suspicion of you.
 - **Data:** a new `chip_choice` column (support / fail) alongside the actual chip (`response`, `your_chip`). Deliberate failures have detail `loyal chose to fail`. Setting column `loyal_choose`.
 
+**Default game (both versions, since Dec 2026):** 10% accidents, baiting allowed, two Moles possible, no questions, 9 rounds, showdown at 5★.
+
+### How the bot R plays (bot version)
+**Its beliefs allow for baiting.** R's judgement of you assumes a loyal agent's chip fails at the accident rate plus an assumed bait rate (setting **Assumed bait rate**, default 10%). The reference model and the decision grades use the same assumption. In practice this changes R's reading of a few failures only slightly: in the model, a Mole lying low also fails now and then to look loyal.
+
+**As a Mole:**
+- **Sabotage:** R sabotages only when a failure would keep your (estimated) suspicion of it under the audit line, at stake-dependent rates, with a hidden "nerve" margin per game. Otherwise it lies low. This also serves as its signal to a possible fellow Mole.
+- **Reveal:** R reveals if P(you're a Mole) × P(you've recognised it and will reveal) > P(you're loyal) × P(you wouldn't audit it if it hid). P(you've recognised it) is R's estimate of your suspicion of it, from its own chips.
+- **What this means in practice:**
+  - It **hides** when it never sabotaged, even if it suspects you: you can't have recognised it.
+  - It **reveals** when it has signalled and you've failed when it passed.
+  - It also **reveals when exposed anyway** (you'd audit it if it hid).
+
+**As a loyal agent:**
+- **Baits:** R fails on purpose, at most twice per game and only from round 3, when its suspicion of you is in the uncertain middle (30% to the audit line + 10%). Only when baiting and two Moles are both on.
+- **Audit:** R audits at the showdown if its suspicion of you is above the audit line.
+
+**In the data:** R's baits are logged on the `outcome` row (`R baited (failed on purpose)`). R's showdown reasoning is on the `bot_audit` row (`partner_susp_actual` = its belief you're a Mole, `partner_heat_actual` = its guess of your suspicion of it).
+
 ### Accidents on/off (setting, on by default)
 Unticking **Accidents** sets the misfire rate to 0: every failure was chosen, by a Mole or, with baiting allowed, by a loyal agent. The instructions and chip screens change their wording to match. Logged as `accidents_on` and `accident_rate` = 0. The reference model then treats any failure you didn't cause as deliberate. Without baiting, that makes any sabotage proof, so turning accidents off is meant to be used with **Allow baiting**.
 
-### Both Moles possible (setting, off by default)
+### Both Moles possible (setting, **on by default**)
 **What changes:**
 - **When you're the Mole, R may be a Mole too** (with the "chance your partner is the Mole" setting). A Mole no longer knows its partner is loyal.
 - **At the showdown a Mole can't audit.** It chooses to **hide** or **reveal** itself.
@@ -227,13 +246,13 @@ These are the same for both players. Loyal chips misfire by accident; the Mole c
 
 The `round` column gives the operation an answer is *about*. The bot game's Bayesian model still supplies reference answers (`fair`, `ideal`) and decision grades (`opt_*`).
 
-### Allow baiting: loyal players choose their chips (setting, off by default)
+### Allow baiting: loyal players choose their chips (setting, **on by default**)
 Loyal players choose **Support** or **Fail on purpose**; a chosen support still misfires by accident. Both roles then see two chip buttons, so the chip screen looks the same for both roles. Logged in `chip_choice` (detail `loyal chose to fail`), with setting column `loyal_choose`.
 
 ### Accidents on/off (setting, on by default)
 As in the bot version: off sets the misfire rate to 0, so every failure was chosen. Best combined with **Allow baiting** and **Both Moles possible**.
 
-### Both Moles possible (setting, off by default)
+### Both Moles possible (setting, **on by default**)
 **Game kinds:** A Mole, B Mole, **both Moles**, or no Mole.
 - **Balanced** (default): the four kinds come up equally often.
 - **Random:** each player is a Mole independently, with the set chance.

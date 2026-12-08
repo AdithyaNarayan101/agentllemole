@@ -81,7 +81,7 @@ games = {}
 for r in ev('game_end'): games.setdefault(r['game'], {})[r['player']] = (r['role'], r['response'], r['truth'])
 res = dict(errors=errors[:10], overflow=overflow, leaks=leaks[:10], checks=checks, downloads=sorted(downloads), n_rows=len(rows), games=len(games),
            game_types=sorted({r['game_type'] for r in rows if r['game_type']}),
-           results_consistent=all(len(v) == 2 and v['A'][2] == v['B'][2] and (BOTH or not (v['A'][0] == 'mole' and v['B'][0] == 'mole')) for v in games.values()),
+           results_consistent=all(len(v) == 2 and v['A'][2] == v['B'][2] and (BOTH or any(r.get('both_moles') in (1, '1') for r in rows) or not (v['A'][0] == 'mole' and v['B'][0] == 'mole')) for v in games.values()),
            unequal_private_turns=unequal[:10], handovers=len([r for r in rows if r['event'] == 'handover']),
            handovers_per_round=round(len([r for r in rows if r['event'] == 'handover' and r['round'] != '']) / max(1, len(ev('round_start'))), 2),
            restarts=len([r for r in rows if r['event'] == 'round_restart']), aborted=len([r for r in rows if r['aborted']]),

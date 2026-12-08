@@ -181,3 +181,20 @@ R can't see your misfires, so after one of them R's view of you, and (if R is a 
 - **New `accidentsOn` switch** (default on); off sets `accident` to 0. The rate field is kept and used only when the switch is on.
 - **With accidents off,** failures are only ever deliberate: Mole sabotage or loyal baits. All ambiguity is then strategic ("signal or bait?"), not random. Without baiting, a Mole's sabotage becomes proof.
 - **Tests:** both versions with accidents off (alone, and with baiting + both Moles), on desktop and phone. There were no errors or overflow, no chip was logged as an accident, and every outcome type occurred in pass-and-play. Instructions no longer mention a "0%" misfire rate.
+
+## New default Double Agent + smarter bot (Dec 2026)
+- **Defaults (bot and pass-and-play):** accidents 10%, Allow baiting on, Both Moles on, questions off, 9 rounds, target 5★.
+- **Model:**
+  - **Loyal-failure likelihood** is now `EL = accident + (1 − accident) × baitRate` whenever baiting is allowed. It's used in R's beliefs, the reference answers and the decision grades.
+  - **A disciplined Mole lying low** fails at `EL`, i.e. it mimics a loyal agent including baits.
+- **Bot R:**
+  - **As a Mole, its reveal weighs** "you're a Mole who recognised me" against "you're loyal and wouldn't audit me if I hid". It uses smooth versions of 1[your suspicion of R > 0.5] and 1[your suspicion of R < audit line]. It's a level-2-style rule; it doesn't yet model *your* reveal threshold explicitly.
+  - **As a loyal agent,** it baits at most twice a game, from round 3, when its suspicion is in [0.3, audit line + 0.1], with probability 0.5 per round. It never baits without both-Moles.
+- **Checks:**
+  - **Hand-made histories:**
+    - R reveals after it has signalled and you've failed (P(you Mole) 0.76);
+    - it hides when it never sabotaged (0.65, but you can't have recognised it);
+    - it reveals when exposed (0.44, but its guess of your suspicion of it is 0.73).
+  - **Simulated sessions:** R baited 1–2 times in each game where it was loyal and unsure. A simulated Mole player revealed to a baiting R in 2 of 5 such games.
+  - **Both versions,** desktop and phone: no errors or overflow; pass-and-play had no leaks, equal turns and consistent results.
+- **Not tuned yet:** with the 0.5 audit line, a loyal R rarely audits a careful Mole (its suspicion stays near 0.4–0.5). Balance between roles under the new defaults should be simulated before piloting.

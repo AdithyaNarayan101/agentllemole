@@ -111,3 +111,15 @@ R can't see your misfires, so after one of them R's view of you, and (if R is a 
 - **Fix:** with frequent votes, ejections could leave only the Mole. The game froze because no team could be formed. New rule: the Mole wins when only it and one agent remain.
 
 - **Mission log option** (Dec 2026): full / last *k* missions / hidden, to make memory part of the task. Benchmarks are unchanged and assume full memory. To estimate memory span, fit 'Bayesian using only the last *k* missions' models to the player's team picks and votes.
+
+- **New defaults = Standard mission** (Dec 2026): 6 players, 10 rounds, 3 fails to win, 20% accidents, vote every round, no peeks. Custom starts from the same values.
+  - Balance check, 300 games per cell, about ±5 points:
+
+    | Rounds / fails / accidents | Agent wins, random → evidence | Mole wins, always fail → selective |
+    |---|---|---|
+    | **10 / 3 / 20%** | 46 → 52% | 36 → 57% |
+    | 10 / 3 / 15% | 55 → 58% | 30 → 47% |
+    | 8 / 2 / 15% | 38 → 45% | 55 → 67% |
+    | 8 / 2 / 20% | 29 → 33% | 62 → 69% |
+  - Games are short (about 2.4 rounds when the Agent uses the evidence), because of the vote every round.
+  - The earlier "older Standard" numbers above used 5 players, no peeks, vote every 2 rounds, 10% accidents, 8 rounds.

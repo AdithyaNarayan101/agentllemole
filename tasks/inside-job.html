@@ -170,10 +170,10 @@ const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 if (isTouch) document.documentElement.classList.add('touch');
 
 const COLORS = ['#374151', '#e76f51', '#2a9d8f', '#8e5cd9', '#e9a23b', '#3a86ff', '#d6457b', '#6a994e'];
-const PRESET_STANDARD = { peekProb: 0, ejectEvery: 2 };   // the 'Standard mission' = defaults + these
+const PRESET_STANDARD = {};   // the 'Standard mission' = the defaults (chosen by simulation for informative choices, Dec 2026)
 const DEFAULTS = {
-  pid: '', nPlayers: 5, moleFail: 0.75, accident: 0.10, leaderPicks: true, roleMode: 'alternate',
-  nGames: 4, maxRounds: 8, failsToWin: 3, ejectEvery: 3, peekProb: 0.5, peekVisible: false,
+  pid: '', nPlayers: 6, moleFail: 0.75, accident: 0.20, leaderPicks: true, roleMode: 'alternate',
+  nGames: 4, maxRounds: 10, failsToWin: 3, ejectEvery: 1, peekProb: 0, peekVisible: false,
   abstain: false, abstainBar: 0.4, logMode: 'full', logLast: 2, ratingMode: 'every', probesPerRound: 1, answerFormat: 'rank', practice: true, feedback: false, beta: 6, teamSize: 'auto', seed: ''
 };
 let S = { ...DEFAULTS }, PRESET = 'custom';
@@ -665,7 +665,7 @@ function landingScreen() {
     <p class="hqbrief">You and your fellow agents run missions. Chips are played face-down. Only the number of failures is ever revealed. Watch what the others do, work out what <i>they</i> know, and find the Mole before the operation is compromised.</p>
     <label class="hqid">AGENT ID <input type="text" id="l_pid" placeholder="e.g. P001" autocomplete="off"></label>
     <div class="hqopts">
-      <button class="hqopt" id="quickBtn"><span class="tag">STANDARD</span><span class="h">Standard mission</span><span class="d">${S.nPlayers} agents · ${S.nGames} games · eject vote every ${PRESET_STANDARD.ejectEvery} rounds · no peeks</span><span class="go">Begin briefing →${isTouch ? '' : '<kbd>Enter</kbd>'}</span></button>
+      <button class="hqopt" id="quickBtn"><span class="tag">STANDARD</span><span class="h">Standard mission</span><span class="d">${DEFAULTS.nPlayers} players · ${DEFAULTS.nGames} games · ${Math.round(DEFAULTS.accident * 100)}% accidents · eject vote every round · no peeks</span><span class="go">Begin briefing →${isTouch ? '' : '<kbd>Enter</kbd>'}</span></button>
       <button class="hqopt alt" id="customBtn"><span class="tag">CLEARANCE REQUIRED</span><span class="h">Custom mission</span><span class="d">Set players, fail and accident rates, peeks, roles, questions…</span><span class="go">Open mission file →</span></button>
     </div>
     <div class="hqfoot"><a href="double-agent.html" style="color:#8a94a1">Two-agent operation: Double Agent →</a> &nbsp;·&nbsp; CLASSIFIED · Nothing is uploaded</div>

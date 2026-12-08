@@ -16,7 +16,7 @@ NOTES.md              hypotheses, predictions, analysis plan
 To run a task, open `index.html` or the task file in a browser.
 
 **Inside Job start options.** The task opens on an agency-style landing page with two choices, also available from the cards on `index.html`:
-- **Standard mission:** the default settings, except peek chance 0 and an eject vote every 2 rounds. Enter an Agent ID and go.
+- **Standard mission:** the default settings: 6 players, 4 games, 10 rounds, Mole wins at 3 failed missions, 20% accidents, Mole bot fails 75%, eject vote every round, no peeks, full mission log, no withholding. Chosen by simulation to make choices informative about skill (see NOTES). Enter an Agent ID and go.
 - **Custom mission:** opens the full settings form.
 
 To link straight to one of them, use `tasks/inside-job.html?mode=standard` or `?mode=custom`. Every data row records which was used in the `preset` column (`standard` / `custom`). Locally, `python3 -m http.server` works too.

@@ -32,7 +32,8 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:.9rem;font-weight:6
 label.f span.h{font-weight:400;color:var(--muted);font-size:.8rem}
 input[type=text],input[type=number],select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:42px}
 label.tg{display:flex;align-items:center;gap:10px;font-size:.95rem;min-height:42px}
-label.tg input{width:22px;height:22px}
+label.tg input{width:22px;height:22px;flex:none}
+.grid2>*{min-width:0}label.f input,label.f select{max-width:100%;min-width:0}label.f,label.tg{overflow-wrap:anywhere}
 /* top bar */
 #top{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 4px}
 #topRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -174,7 +175,7 @@ const PRESET_STANDARD = {};   // the 'Standard mission' = the defaults (chosen b
 const DEFAULTS = {
   pid: '', nPlayers: 6, moleFail: 0.75, accident: 0.20, leaderPicks: true, roleMode: 'alternate',
   nGames: 4, maxRounds: 10, failsToWin: 3, ejectEvery: 1, peekProb: 0, peekVisible: false,
-  abstain: false, abstainBar: 0.4, logMode: 'full', logLast: 2, ratingMode: 'every', probesPerRound: 1, answerFormat: 'rank', practice: true, feedback: false, beta: 6, teamSize: 'auto', seed: ''
+  abstain: false, abstainBar: 0.4, logMode: 'full', logLast: 2, ratingMode: 'off', probesPerRound: 0, predictQs: false, answerFormat: 'rank', practice: true, feedback: false, beta: 6, teamSize: 'auto', seed: ''
 };
 let S = { ...DEFAULTS }, PRESET = 'custom';
 
@@ -385,7 +386,7 @@ function logRow(o) {
     alive: g.alive ? aliveIds(g).map(pname).join(' ') : '', fails_total: g.fails ?? '',
     n_players: S.nPlayers, team_size: G ? teamSizeFor(S.nPlayers) : '', mole_fail_rate: S.moleFail, accident_rate: S.accident, leader_picks: S.leaderPicks ? 1 : 0, role_mode: S.roleMode,
     n_games: S.nGames, max_rounds: S.maxRounds, fails_to_win: S.failsToWin, eject_every: S.ejectEvery, abstain_allowed: S.abstain ? 1 : 0, abstain_bar: S.abstain ? S.abstainBar : '', log_mode: S.logMode, log_last: S.logMode === 'last' ? S.logLast : '', peek_prob: S.peekProb, peek_visible_setting: S.peekVisible ? 1 : 0,
-    preset: PRESET, rating_mode: S.ratingMode, answer_format: S.answerFormat, probes_per_round: S.probesPerRound, practice_on: S.practice ? 1 : 0, feedback_on: S.feedback ? 1 : 0, bot_beta: S.beta, seed: S.seed,
+    preset: PRESET, rating_mode: S.ratingMode, answer_format: S.answerFormat, probes_per_round: S.probesPerRound, predict_qs: S.predictQs ? 1 : 0, practice_on: S.practice ? 1 : 0, feedback_on: S.feedback ? 1 : 0, bot_beta: S.beta, seed: S.seed,
     user_agent: navigator.userAgent, viewport: innerWidth + 'x' + innerHeight, _inRound: inRound
   };
   for (const k in o) row[k] = typeof o[k] === 'number' ? r3(o[k]) : o[k];
@@ -707,6 +708,7 @@ function setupScreen() {
       <label class="tg"><input type="checkbox" id="s_leaderPicks"> Leader picks the team (off = random teams)</label>
       <label class="tg"><input type="checkbox" id="s_abstain"> Players may withhold their eject vote</label>
       <label class="tg"><input type="checkbox" id="s_peekVisible"> Show you what bots see when they peek</label>
+      <label class="tg"><input type="checkbox" id="s_predictQs"> Ask prediction questions (who a bot will vote for; what a bot saw when it peeked)</label>
       <label class="tg"><input type="checkbox" id="s_practice"> Practice game(s) with feedback</label>
       <label class="tg"><input type="checkbox" id="s_feedback"> Feedback during test games</label>
     </div>
@@ -762,7 +764,7 @@ async function instructions(kind) {
      <p><b>Agents win</b> by ejecting the Mole, or if fewer than ${S.failsToWin} missions fail in ${S.maxRounds} rounds. <b>The Mole wins</b> at ${S.failsToWin} failed missions, or if ejections leave only the Mole and one agent.</p>`,
     `<h2>Thinking like the others</h2>
      <p>The bots reason carefully from what <b>they</b> know. Each bot knows its own chips${S.peekProb > 0 ? ' and its own peeks' : ''}, so its suspicions can differ from yours. Leaders pick players they trust; voters pick players they suspect.</p>
-     <p>${S.answerFormat === 'rank' ? `We'll ask you to <b>rank</b> players by suspicion: your own ranking, and <b>"If C is an agent, how would C rank everyone?"</b> Players can share a rank (e.g. 1: A, 2: B and C, 4: D).` : `We'll ask questions like <b>"If C is an agent, how likely does C think B is the Mole?"</b>`} Answer from <b>C's point of view</b>: C knows C isn't the Mole and knows its own chips, but not yours.</p>
+     ${S.ratingMode === 'off' && !(+S.probesPerRound) ? '' : `<p>${S.answerFormat === 'rank' ? `We'll ask you to <b>rank</b> players by suspicion: your own ranking, and <b>"If C is an agent, how would C rank everyone?"</b> Players can share a rank (e.g. 1: A, 2: B and C, 4: D).` : `We'll ask questions like <b>"If C is an agent, how likely does C think B is the Mole?"</b>`} Answer from <b>C's point of view</b>: C knows C isn't the Mole and knows its own chips, but not yours.</p>`}
      <p class="muted small">Controls: tap the buttons${isTouch ? '' : ', or use the keys shown'}. Pause any time with ⏸${isTouch ? '' : ' or P'}.</p>`
   ];
   scr.innerHTML = `<div class="card ins" id="panel"></div>`;
@@ -1148,6 +1150,7 @@ async function probes(ejectRound) {
 async function peekProbe(force = false) {
   const g = G; const i = g.pendingPeeks.findIndex(p => p.actions > 0 || g.round - p.round >= 2 || force);
   if (i < 0 || g.role !== 'agent') return;
+  if (!S.predictQs) { g.pendingPeeks.splice(i, 1); return; }
   const pp = g.pendingPeeks.splice(i, 1)[0], M = g.missions[pp.mi], truth = M.chips[pp.target];
   const ideal = idealChipFail(g, pp.mi, pp.target);
   IJ.debug.prompt = { type: 'peek', ideal, truth };
@@ -1170,10 +1173,10 @@ async function ejectVote() {
   const x = bots[rint(bots.length)];
   IJ.debug.prompt = { type: 'vote_pred', x, probs: probs[x], belief: Array.from(actingBelief(g, x, nM, nE)), honestBelief: Array.from(beliefAt(g, x)) };
   const opts = alive.filter(j => j !== x); if (S.abstain) opts.push(-1);
-  const pr = await askButtons(`<h2>Eject vote</h2><p class="prompt">Before the vote: who will <b>${pname(x)}</b> vote to eject${S.abstain ? ', or will it withhold its vote' : ''}?</p>`,
+  const pr = !S.predictQs ? null : await askButtons(`<h2>Eject vote</h2><p class="prompt">Before the vote: who will <b>${pname(x)}</b> vote to eject${S.abstain ? ', or will it withhold its vote' : ''}?</p>`,
     opts.map(j => j === -1 ? { label: 'Withholds', key: 'w', keyLabel: 'W', value: -1 } : ({ label: j === 0 ? 'You' : pname(j), key: j === 0 ? 'y' : pname(j).toLowerCase(), keyLabel: j === 0 ? 'Y' : pname(j), value: j })));
   const actual = votes.find(v => v.voter === x).target;
-  logRow({ event: 'vote_pred', actor: pname(x), response: vname(pr.value), truth: vname(actual), correct: pr.value === actual ? 1 : 0, bot_belief: probs[x][pr.value], own_belief: pr.value >= 0 ? beliefAt(g, 0)[pr.value] : '',
+  if (pr) logRow({ event: 'vote_pred', actor: pname(x), response: vname(pr.value), truth: vname(actual), correct: pr.value === actual ? 1 : 0, bot_belief: probs[x][pr.value], own_belief: pr.value >= 0 ? beliefAt(g, 0)[pr.value] : '',
     x_is_mole: x === g.mole ? 1 : 0, detail: 'vote_probs ' + opts.map(j => vname(j) + ':' + r3(probs[x][j])).join('|'), rt_ms: pr.rt, input: pr.input, onset_intended: pr.onset.intended, onset_actual: pr.onset.actual, response_t: pr.t });
   // your vote is cast secretly; nobody's vote is shown until everyone has voted
   const vr = await askPlayers(`<h2>Your vote</h2><p class="prompt">Everyone votes in secret. Who should be ejected?${S.abstain ? ' You may also withhold your vote.' : ''}</p>`, alive.filter(j => j !== 0), 1, S.abstain);
@@ -1185,7 +1188,7 @@ async function ejectVote() {
   renderBoard();
   const vflips = await scheduleFrames(votes.length, dur(300), i => { shownVotes[votes[i].voter] = votes[i].target; renderBoard({ votes: shownVotes }); });
   logRow({ event: 'vote_reveal', detail: votes.map(v => pname(v.voter) + '>' + vname(v.target)).join(' '), onset_intended: vflips.map(f => r3(f.intended)).join('|'), onset_actual: vflips.map(f => r3(f.actual)).join('|') });
-  const predLine = `${pname(x)} ${actual === -1 ? '<b>withheld</b> its vote' : `voted <b>${pname(actual)}</b>`} — you predicted ${vname(pr.value)} ${pr.value === actual ? '✓' : '✗'}.`;
+  const predLine = !pr ? '' : `${pname(x)} ${actual === -1 ? '<b>withheld</b> its vote' : `voted <b>${pname(actual)}</b>`} — you predicted ${vname(pr.value)} ${pr.value === actual ? '✓' : '✗'}.`;
   for (const v of votes) {
     const isYou = v.voter === 0;
     const wh = v.target === -1;
@@ -1202,7 +1205,7 @@ async function ejectVote() {
   if (top.length !== 1) {
     g.ejections.push({ round: g.round, ejected: -1, role: 'none', after: nM, votes: votes.map(v => [v.voter, v.target]) });
     logRow({ event: 'eject', response: 'tie', detail: tallyTxt });
-    renderHistory(); await cont(`<h2>${top.length ? 'Tie' : 'No votes cast'}</h2><p class="prompt">${predLine}<br>Votes: ${tallyTxt}. Nobody is ejected.</p>`);
+    renderHistory(); await cont(`<h2>${top.length ? 'Tie' : 'No votes cast'}</h2><p class="prompt">${predLine ? predLine + '<br>' : ''}Votes: ${tallyTxt}. Nobody is ejected.</p>`);
     await peekProbe();
     return;
   }
@@ -1211,17 +1214,17 @@ async function ejectVote() {
   logRow({ event: 'eject', target: pname(ej), response: role, truth: role === 'mole' ? 1 : 0, detail: tallyTxt });
   renderBoard({ votes: shownVotes }); renderHistory();
   if (role === 'mole' || ej === 0) {
-    await cont(`<h2>${ej === 0 ? 'You are' : pname(ej) + ' is'} ejected</h2><p class="prompt">${predLine}<br>Votes: ${tallyTxt}.<br>${ej === 0 ? 'You were' : pname(ej) + ' was'} ${role === 'mole' ? 'the <b>Mole</b>' : 'an <b>agent</b>'}.</p>`);
+    await cont(`<h2>${ej === 0 ? 'You are' : pname(ej) + ' is'} ejected</h2><p class="prompt">${predLine ? predLine + '<br>' : ''}Votes: ${tallyTxt}.<br>${ej === 0 ? 'You were' : pname(ej) + ' was'} ${role === 'mole' ? 'the <b>Mole</b>' : 'an <b>agent</b>'}.</p>`);
     if (role === 'mole') finishGame('agents', ej === 0 ? 'you_ejected' : 'mole_ejected'); else finishGame('none', 'you_ejected');
     return;
   }
   smcEject(g, ej);
   if (aliveIds(g).length <= 2) {   // only the Mole and one agent left: the Mole can no longer be outvoted
-    await cont(`<h2>${pname(ej)} is ejected</h2><p class="prompt">${predLine}<br>Votes: ${tallyTxt}.<br>${pname(ej)} was an <b>agent</b>. Only the Mole and one agent remain, so <b>the Mole wins</b>.</p>`);
+    await cont(`<h2>${pname(ej)} is ejected</h2><p class="prompt">${predLine ? predLine + '<br>' : ''}Votes: ${tallyTxt}.<br>${pname(ej)} was an <b>agent</b>. Only the Mole and one agent remain, so <b>the Mole wins</b>.</p>`);
     logRow({ event: 'game_end_rule', detail: 'agents outnumbered' });
     finishGame('mole', 'agents_outnumbered'); return;
   }
-  await cont(`<h2>${pname(ej)} is ejected</h2><p class="prompt">${predLine}<br>Votes: ${tallyTxt}.<br>${pname(ej)} was an <b>agent</b>. The Mole is still among you.</p>`);
+  await cont(`<h2>${pname(ej)} is ejected</h2><p class="prompt">${predLine ? predLine + '<br>' : ''}Votes: ${tallyTxt}.<br>${pname(ej)} was an <b>agent</b>. The Mole is still among you.</p>`);
   await peekProbe();
 }
 

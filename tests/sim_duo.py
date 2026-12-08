@@ -1,14 +1,13 @@
 """Two simulated people share one device and play Double Agent (pass and play).
-usage: python3 sim_duo.py OUTDIR desktop|phone [--pause]
-Serves the repo at http://localhost:8765 (python3 -m http.server 8765 in the repo root).
+usage: python3 sim_duo.py OUTDIR desktop|phone [--pause] [--both-moles] [--loyal-choose] [--no-accidents]
 Checks: the session completes; every private screen follows a handover to that player; shared screens never show
 roles (before the game ends) or chips; both roles get the same number of private screens per round; data consistency;
 pause/restart; layout overflow."""
 import sys, os, json, random, time, collections
 from playwright.sync_api import sync_playwright
-OUT, DEV = sys.argv[1], sys.argv[2]; DO_PAUSE = '--pause' in sys.argv
+OUT, DEV = sys.argv[1], sys.argv[2]; DO_PAUSE = '--pause' in sys.argv; BOTH = '--both-moles' in sys.argv; CHOOSE = '--loyal-choose' in sys.argv; NOACC = '--no-accidents' in sys.argv
 os.makedirs(OUT, exist_ok=True); random.seed(11)
-URL = 'http://localhost:8765/tasks/double-agent-duo.html?fast=1'
+URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/double-agent-duo.html')) + '?fast=1'
 errors, shots, downloads, leaks = [], set(), [], []
 def shot(pg, tag):
     if tag in shots: return
@@ -21,7 +20,14 @@ with sync_playwright() as pw:
     pg.on('download', lambda d: (downloads.append(d.suggested_filename), d.save_as(os.path.join(OUT, d.suggested_filename))))
     tap = (lambda l: l.tap()) if touch else (lambda l: l.click())
     pg.goto(URL); shot(pg, 'landing')
-    pg.fill('#l_pidA', 'P01'); pg.fill('#l_pidB', 'P02'); tap(pg.locator('#quickBtn'))
+    pg.fill('#l_pidA', 'P01'); pg.fill('#l_pidB', 'P02')
+    if BOTH or CHOOSE or NOACC:
+        tap(pg.locator('#customBtn'))
+        if BOTH: pg.locator('#s_bothMoles').set_checked(True); pg.fill('#s_nGames', '8')
+        if CHOOSE: pg.locator('#s_loyalChoose').set_checked(True)
+        if NOACC: pg.locator('#s_accidentsOn').set_checked(False)
+        shot(pg, 'setup'); tap(pg.locator('#startBtn'))
+    else: tap(pg.locator('#quickBtn'))
     t0 = time.time(); idle = 0; paused_done = False; checks = {}
     while time.time() - t0 < 900:
         if pg.locator('#dlAll').count(): break
@@ -40,6 +46,7 @@ with sync_playwright() as pw:
             if not (g.get('over')) and pg.locator('#board .rolecard').count(): leaks.append(('role badge on shared screen', g))
             if 'Your chip' in pg.inner_text('#histCard'): leaks.append(('chip column on shared screen', g))
             shot(pg, 'shared_' + title)
+        if 'by accident 0%' in pg.inner_text('#panel') or 'misfires 0%' in pg.inner_text('#panel'): leaks.append(('says 0% misfire', title))
         if pg.locator('.handover').count():
             if pg.locator('#board').count(): leaks.append(('board visible on handover', g))
             shot(pg, 'handover_' + ('both' if 'Both' in pg.inner_text('#panel') else 'player'))
@@ -54,6 +61,8 @@ with sync_playwright() as pw:
             labels = [b.inner_text() for b in btns.all()]; shot(pg, title); pick = 0
             if any('Sabotage' in l for l in labels): want = 'Sabotage' if random.random() < .55 else 'Support'; pick = next(i for i, l in enumerate(labels) if want in l)
             elif any('Audit partner' in l for l in labels): want = 'Audit partner' if random.random() < .5 else 'No audit'; pick = next(i for i, l in enumerate(labels) if want in l)
+            elif any('Fail on purpose' in l for l in labels): want = 'Fail on purpose' if random.random() < .2 else 'Support'; pick = next(i for i, l in enumerate(labels) if want in l)
+            elif any('Reveal' in l for l in labels): want = 'Reveal' if random.random() < .5 else 'Hide'; pick = next(i for i, l in enumerate(labels) if want in l)
             if not touch and len(labels) == 1 and random.random() < .3: pg.keyboard.press(' ')
             else: tap(btns.nth(pick))
             idle = 0; continue
@@ -72,7 +81,7 @@ games = {}
 for r in ev('game_end'): games.setdefault(r['game'], {})[r['player']] = (r['role'], r['response'], r['truth'])
 res = dict(errors=errors[:10], overflow=overflow, leaks=leaks[:10], checks=checks, downloads=sorted(downloads), n_rows=len(rows), games=len(games),
            game_types=sorted({r['game_type'] for r in rows if r['game_type']}),
-           results_consistent=all(len(v) == 2 and v['A'][2] == v['B'][2] and not (v['A'][0] == 'mole' and v['B'][0] == 'mole') for v in games.values()),
+           results_consistent=all(len(v) == 2 and v['A'][2] == v['B'][2] and (BOTH or not (v['A'][0] == 'mole' and v['B'][0] == 'mole')) for v in games.values()),
            unequal_private_turns=unequal[:10], handovers=len([r for r in rows if r['event'] == 'handover']),
            handovers_per_round=round(len([r for r in rows if r['event'] == 'handover' and r['round'] != '']) / max(1, len(ev('round_start'))), 2),
            restarts=len([r for r in rows if r['event'] == 'round_restart']), aborted=len([r for r in rows if r['aborted']]),

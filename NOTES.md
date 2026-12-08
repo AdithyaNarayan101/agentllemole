@@ -140,7 +140,44 @@ R can't see your misfires, so after one of them R's view of you, and (if R is a 
   - Whether `blame_pred` predicts the Mole's sabotage.
   - Handover times as a check on engagement.
 - **Ideas on hold (from the simulations):**
-  - A "both Moles" game kind, where Moles must convince a loyal partner they're clean but convince a Mole partner they're a Mole. Simulation: it works only if a wrongful audit is costly (loyal players audit at about 80% certainty, e.g. a wrongful audit costs about 6 times a missed Mole). Then Moles sabotage about half the time, hiding wins about 40%, and level-2 Moles find their ally 20–40 points more often than level-1 Moles.
+  - A "both Moles" game kind (now implemented as a setting in both Double Agent versions, Dec 2026; balance not yet tuned), where Moles must convince a loyal partner they're clean but convince a Mole partner they're a Mole. Simulation: it works only if a wrongful audit is costly (loyal players audit at about 80% certainty, e.g. a wrongful audit costs about 6 times a missed Mole). Then Moles sabotage about half the time, hiding wins about 40%, and level-2 Moles find their ally 20–40 points more often than level-1 Moles.
   - Claims after failures.
   - Stings: loyal players choosing to fail.
 
+
+## Both Moles setting (Dec 2026)
+- **Status:** implemented in the bot version (`double-agent.html`) and in pass-and-play (`double-agent-duo.html`), off by default.
+- **Rules:**
+  - Moles can't audit; they hide or reveal.
+  - Revealing to a loyal partner loses.
+  - Two Moles win only if both reveal.
+  - Every Mole win needs the failure target.
+- **Bot R as a Mole:** reveals when its suspicion of you is above 50%. This is a level-1 rule. A level-2 bot would also ask whether you can have recognised it.
+- **Balance not tuned yet.** The simulation (`depth/twomole.py`, outside the repo) found the two-Mole case needs costly wrongful audits (about an 80% audit bar). Win/lose outcomes can't express that, so a points option (e.g. a wrongful audit costs about 6 times a missed Mole) is the next step if pilots show Moles always signal and reveal.
+- **Tests:**
+  - `tests/sim_da.py` with `{"bothMoles": true}` (as the Mole, and alternating), on desktop and phone, and with the setting off.
+  - `tests/sim_duo.py --both-moles` on desktop and phone.
+  - Results: all four game kinds and every outcome occurred (alliance included), with no privacy leaks, equal private turns and no layout overflow.
+- **Also fixed:** the Custom settings forms of all three games were wider than a phone screen; they now fit.
+
+## Default = no questions (Dec 2026)
+- **What changed:** all three games now ask no belief or prediction questions by default, in both the Standard and Custom starting values.
+  - **Inside Job:** `ratingMode: off`, `probesPerRound: 0`, and a new `predictQs` setting (vote and peek predictions), off.
+  - **Double Agent:** `probeSusp`, `probeTheirs`, `probeHeat` and `probePredict` all off.
+  - **Pass and play:** `probes` off.
+- **Why:** measure reasoning from choices alone, as in four-in-a-row studies, and keep questions as an optional validation layer.
+- **Pass and play without questions:** private turns are just the chip (plus the showdown decision), so a round costs about 3 handovers and goes quickly.
+- **Tests:** the Standard version of each game on desktop and phone logged no question rows, with no errors or layout overflow. Pass-and-play still had no privacy leaks and equal private turns. The end summaries show play analysis only.
+
+## Loyal agents may fail on purpose (Dec 2026)
+- **Setting:** `loyalChoose`, in both Double Agent versions, off by default. A chosen support still misfires at the accident rate, so accident cover stays.
+- **Purpose:** gives the loyal role a deceptive move ("stings" or tests), especially with `bothMoles`, where a loyal player can fake a Mole signal to bait a reveal.
+- **Cost of a deliberate failure:** it helps a real Mole toward its target and raises the partner's suspicion.
+- **Reference model not updated:** the model still assumes loyal agents fail only by accident. With this setting, `fair`/`ideal` answers and grades ignore deliberate loyal failures. The bot R also never stings.
+- **Tests:** both versions with the setting on (and combined with `bothMoles`), on desktop and phone. There were no errors or overflow, choices and accidents were logged distinctly, and pass-and-play kept no leaks and equal private turns.
+
+## Allow baiting + Accidents switch (Dec 2026)
+- **Rename:** the `loyalChoose` setting is now labelled **Allow baiting**.
+- **New `accidentsOn` switch** (default on); off sets `accident` to 0. The rate field is kept and used only when the switch is on.
+- **With accidents off,** failures are only ever deliberate: Mole sabotage or loyal baits. All ambiguity is then strategic ("signal or bait?"), not random. Without baiting, a Mole's sabotage becomes proof.
+- **Tests:** both versions with accidents off (alone, and with baiting + both Moles), on desktop and phone. There were no errors or overflow, no chip was logged as an accident, and every outcome type occurred in pass-and-play. Instructions no longer mention a "0%" misfire rate.

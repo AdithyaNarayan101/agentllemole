@@ -77,6 +77,14 @@ with sync_playwright() as p:
                     if touch or random.random() < .5: press(page.locator('#panel .btnrow button').nth(choice))
                     else: page.keyboard.press('a' if choice else 'n')
                     page.evaluate("() => { DA.debug.prompt = null; }")
+                elif any('Fail on purpose' in l for l in labs):
+                    choice = 1 if random.random() < .2 else 0      # a loyal player who sometimes tests its partner
+                    press(page.locator('#panel .btnrow button').nth(choice))
+                elif t == 'reveal' and any('Reveal' in l for l in labs):
+                    choice = 1 if pr['p'] > 0.5 else 0      # reveal when R probably is a Mole too
+                    if touch or random.random() < .5: press(page.locator('#panel .btnrow button').nth(choice))
+                    else: page.keyboard.press('r' if choice else 'h')
+                    page.evaluate("() => { DA.debug.prompt = null; }")
                 else:
                     if not touch and random.random() < .6: page.keyboard.press('Space')
                     else: press(page.locator('#panel .btnrow button').first)

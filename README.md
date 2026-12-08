@@ -17,6 +17,11 @@ NOTES.md              hypotheses, predictions, analysis plan
 
 To run a task, open `index.html` or the task file in a browser.
 
+**Default: no questions.** In every game the Standard version, and the Custom form's starting values, ask **no** belief or prediction questions. Play is measured from choices alone, and the end-of-session analysis shows decision quality. Every question type can be switched on in Custom:
+- **Inside Job:** suspicion ratings, belief probes per round, prediction questions.
+- **Double Agent (bot):** the four question checkboxes.
+- **Pass and play:** "Ask the belief questions each round".
+
 **Inside Job start options.** The task opens on an agency-style landing page with two choices, also available from the cards on `index.html`:
 - **Standard mission:** the default settings: 6 players, 4 games, 10 rounds, Mole wins at 3 failed missions, 20% accidents, Mole bot fails 75%, eject vote every round, no peeks, full mission log, no withholding. Chosen by simulation to make choices informative about skill (see NOTES). Enter an Agent ID and go.
 - **Custom mission:** opens the full settings form.
@@ -49,7 +54,7 @@ A talk-free hidden-role game based on The Resistance. You play with 3–7 bots, 
 - **Bot actions:** leaders pick team-mates with probability ∝ exp(−β·suspicion), and voters vote with probability ∝ exp(+β·suspicion).
 - **A bot Mole** acts on the *public* belief (the view of someone with no private information) to blend in.
 
-### What you're asked
+### What you're asked (only if switched on in Custom; all off by default)
 
 With the default **ranking** format, suspicion questions are rankings, and ties are allowed. You tap a rank (1 = most suspicious) for every player, and equal numbers share a place, as in 1: A, 2: B and C, 4: D. Submitted ranks are stored as competition ranks. The setup option *Answer format → percent sliders* switches back to the earlier probability sliders.
 
@@ -122,6 +127,41 @@ A two-player social-deduction game: you and a bot partner (Agent R). It opens on
 - **No dead rounds or dead decisions:** the game ends at the showdown or when the rounds run out. There are no mid-game audits, because with a showdown coming they could never change the result.
 - **Data:** `game_end` rows give `response` = win/lose and `truth` = winner (loyal / mole / team / nobody). Every row carries `failed_stars` and `result`. A `showdown` row marks when it happened.
 
+### Allow baiting: loyal agents choose their chips (setting, off by default)
+- **You choose:** as a loyal agent you choose **Support** or **Fail on purpose** each operation, e.g. to test your partner. A chosen support still misfires by accident at the usual rate, so failures stay ambiguous.
+- **The bot R** never fails on purpose when it's loyal. It reads your deliberate failures like any other failure, so they raise its suspicion of you.
+- **Data:** a new `chip_choice` column (support / fail) alongside the actual chip (`response`, `your_chip`). Deliberate failures have detail `loyal chose to fail`. Setting column `loyal_choose`.
+
+### Accidents on/off (setting, on by default)
+Unticking **Accidents** sets the misfire rate to 0: every failure was chosen, by a Mole or, with baiting allowed, by a loyal agent. The instructions and chip screens change their wording to match. Logged as `accidents_on` and `accident_rate` = 0. The reference model then treats any failure you didn't cause as deliberate. Without baiting, that makes any sabotage proof, so turning accidents off is meant to be used with **Allow baiting**.
+
+### Both Moles possible (setting, off by default)
+**What changes:**
+- **When you're the Mole, R may be a Mole too** (with the "chance your partner is the Mole" setting). A Mole no longer knows its partner is loyal.
+- **At the showdown a Mole can't audit.** It chooses to **hide** or **reveal** itself.
+
+**Outcomes:**
+
+| Situation | Result |
+|---|---|
+| Mole reveals to a loyal partner | Caught; the loyal side wins |
+| Two Moles, both reveal | Alliance: both win |
+| Two Moles, not both reveal | Both lose |
+| One Mole hides, one loyal partner | As usual (the Mole wins if it reached the target and isn't audited) |
+
+Failures must still reach the target for any Mole to win.
+
+**The bot R:**
+- **As a Mole,** it reveals if its suspicion that *you* are a Mole is above 50%.
+- **As a loyal partner,** it audits above the audit line, as before.
+
+**New questions and data:**
+- **Moles are also asked** "How likely is R to be a Mole too?" (`susp_partner`), and at the showdown "If R is a Mole, how likely is it to reveal?" (`reveal_pred`).
+- **Your reveal decision** is logged as `reveal` and graded by its chance of winning (`opt_*`).
+- **New outcomes:** `alliance`, `no_alliance`, `you_revealed`, `partner_revealed`. New column `both_moles`.
+
+**Balance:** simulations suggest the two-Mole case is balanced only when wrongful audits are costly, i.e. loyal players audit only when about 80% sure. See NOTES.
+
 ### Bot partners (setting *Partner reasoning*)
 - **Naive:** a Mole sabotages at fixed per-stake rates (s1–s3). A loyal R assumes the same of you and audits above the *audit line*.
 - **Disciplined (default):**
@@ -131,7 +171,7 @@ A two-player social-deduction game: you and a bot partner (Agent R). It opens on
 
 All beliefs are exact (enumeration over the chips each side can't see).
 
-### Questions (each can be switched off)
+### Questions (all off by default; each can be switched on in Custom)
 Answers use a **1–10 scale** of round buttons by default (keys 1–9, 0 = 10). `response_scale` stores the number pressed, and `response` = (n − 1) / 9 so it's on the same 0–1 scale as `fair`. Setup can switch back to percent sliders.
 
 | Event | Question | Scored against |
@@ -167,7 +207,7 @@ Every row also has `your_chip`, `partner_chip`, `outcome`, `stake`, `score`, all
 - **The same screens for both roles,** including the showdown (the Mole gets a matching "you don't audit" screen). So how long a partner's turn takes doesn't reveal their role.
 - **Practice feedback uses the reference model only:** showing the partner's real answers mid-game would leak private information. The comparison with the partner's actual answers appears in the private debriefs at the end.
 
-### Rules and questions
+### Rules and questions (questions are off by default; switch on with "Ask the belief questions each round")
 These are the same for both players. Loyal chips misfire by accident; the Mole chooses support or sabotage. At the showdown each loyal player may audit. With a Mole, one side wins; with no Mole, both win unless someone audits.
 
 | | Loyal player | Mole |
@@ -186,6 +226,29 @@ These are the same for both players. Loyal chips misfire by accident; the Mole c
 - **`audit_pred`** is checked against the partner's actual showdown decision.
 
 The `round` column gives the operation an answer is *about*. The bot game's Bayesian model still supplies reference answers (`fair`, `ideal`) and decision grades (`opt_*`).
+
+### Allow baiting: loyal players choose their chips (setting, off by default)
+Loyal players choose **Support** or **Fail on purpose**; a chosen support still misfires by accident. Both roles then see two chip buttons, so the chip screen looks the same for both roles. Logged in `chip_choice` (detail `loyal chose to fail`), with setting column `loyal_choose`.
+
+### Accidents on/off (setting, on by default)
+As in the bot version: off sets the misfire rate to 0, so every failure was chosen. Best combined with **Allow baiting** and **Both Moles possible**.
+
+### Both Moles possible (setting, off by default)
+**Game kinds:** A Mole, B Mole, **both Moles**, or no Mole.
+- **Balanced** (default): the four kinds come up equally often.
+- **Random:** each player is a Mole independently, with the set chance.
+- Either way, your partner is a Mole with the same chance whatever your own role.
+
+**At the showdown:**
+- **Loyal players** audit or pass.
+- **Moles** hide or reveal; they can't audit. Revealing to a loyal partner is a confession. Two Moles who both reveal form an alliance and both win; otherwise both lose.
+
+**Questions:**
+- **Everyone's first question after a result** is "How likely is your partner a Mole?". So every `partner_susp` answer has the partner's own answer as its truth.
+- **"How suspicious is your partner of you?"** is asked without the "if loyal" condition.
+- **Equal private turns:** both roles still get the same number of private screens.
+
+**Data:** reveals are logged as `reveal`, graded by the reference model (`opt_*`). `game_type` adds `both_mole`. New outcomes: `alliance`, `no_alliance`, `mole_revealed`. New column `both_moles`.
 
 ### Data
 - **One paired file per game** (`doubleagent-duo_<A>_<B>_<session>_gameN.csv`), plus `_ALL.csv` and a localStorage backup.

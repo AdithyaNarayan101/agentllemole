@@ -37,8 +37,10 @@ A talk-free hidden-role game based on The Resistance. You play with 3–7 bots, 
 4. **Peek** (with probability *peek chance*). A random player privately sees one team member's chip. Everyone sees who peeked at whom. Whether you see the result depends on the settings.
 5. **Questions.** See the table below.
 6. **Eject vote** every *K* rounds. Bots vote for the player they suspect. You predict one bot's vote, then cast your own. A tie ejects nobody.
+   - **Withholding (optional, Custom):** with "Players may withhold their eject vote" on, you get a *Withhold vote* button (key W). Bots withhold too: withholding is weighted as if it were a player whose suspicion equals the bar you set (default 0.4). So a bot usually withholds when nobody clearly stands out, and rarely once someone is well above the bar. Withheld votes don't count. If nobody votes, nobody is ejected. Logged as `withheld`; settings columns `abstain_allowed`, `abstain_bar`.
+   - **Mission log (optional, Custom, memory load):** *Full log* (default), *Last few missions only* (you set how many, default 2), or *Hidden*. The fail counter and the "out" badges on ejected players stay visible either way. Participants are told in the instructions when the log is limited or hidden. The perfect-reasoner benchmarks and decision grades still assume full memory, so a player's shortfall against them in limited-log games measures what memory costs. Settings columns `log_mode`, `log_last`.
 
-**Win conditions:** the Mole wins at *F* failed missions. The Agents win by ejecting the Mole, or by surviving *R* rounds.
+**Win conditions:** the Mole wins at *F* failed missions, or when ejections leave only the Mole and one agent (`agents_outnumbered`). The Agents win by ejecting the Mole, or by surviving *R* rounds.
 
 ### Bot model
 - **Honest bots are exact Bayesian observers.** Each one knows it isn't the Mole, knows its own chips and its own peeks, and assumes the stated Mole fail rate and accident rate. A human Mole is also judged under that assumption.

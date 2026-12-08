@@ -89,3 +89,25 @@ R can't see your misfires, so after one of them R's view of you, and (if R is a 
 - Depth is treated as a capacity: a deeper player can also use any simpler model. When the partner is beyond a player's depth, the player falls back on the best simpler strategy, so win rates never decrease with depth. Simulated step pattern, disciplined partners: Mole 0% / 16% / 16% / 51% for depths 0–3; loyal 69% / 69% / 92% / 92%. Naive partners: Mole 0% / 65% / 67% / 67%; loyal about 99% throughout.
 - The bot Mole is beatable by a near-optimal Agent (wins 90%+). Real participants will be well below that; if they still win too often, raise the bot Mole's nerve or lower the target.
 - The strategic Mole's heat assumes a naive loyal partner (a level-k truncation).
+
+
+## Inside Job: depth simulations and the withhold option (Dec 2026)
+- **Method:** simulated players of known depth against the real bots, 300–500 games per cell (`depth/ij_depth_sim.js`, outside the repo).
+  - Agent depths: 0 random; 1 mission evidence only; 2 also reads bots' picks and votes as honest; 3 also models the Mole bot blending in.
+  - Mole depths: 0 always fails; 1 fails only when a fail wouldn't expose it.
+- **Skill:**
+  - Agent: depth beyond basic use of the evidence adds ≤3 points in any setting.
+  - Mole: selective failing roughly doubles the win rate. The gap is largest when the player leads every other round (25→61%) or with 20% accidents (33→61%).
+- **Recovering depth:** an Agent's depth is recovered mainly from the ranking questions.
+  - The belief question ("what does X believe") separates depths 1 and 2.
+  - Your own suspicion ranking separates depths 2 and 3, best with 6–7 players and peeks on.
+  - Moves alone: 68% accuracy from 4 games at Standard, 92% from 8 games with 6 players + leading every other round.
+- **No peeks, 20% accidents, vote every round:** Agent 57 / 65 / 63% (depth 0 / 1 / 3); Mole 16 / 41%.
+  - Games average about 2.2 rounds: the first vote usually decides them.
+  - A skilled Mole wins a quarter of games by getting agents voted out until it outnumbers them.
+- **Same settings plus withholding (bar 0.4):** Agent 62 / 65 / 67%; Mole 20 / 50%.
+  - With bar 0.5: Agent 60 / 64 / 64%; Mole 27 / 45%.
+  - Withholding helps careless Agents slightly and skilled Moles more. It barely lengthens games.
+- **Fix:** with frequent votes, ejections could leave only the Mole. The game froze because no team could be formed. New rule: the Mole wins when only it and one agent remain.
+
+- **Mission log option** (Dec 2026): full / last *k* missions / hidden, to make memory part of the task. Benchmarks are unchanged and assume full memory. To estimate memory span, fit 'Bayesian using only the last *k* missions' models to the player's team picks and votes.

@@ -138,6 +138,10 @@ def run():
                             order = [0] + sorted([i for i in sel if i != 0], key=lambda i: full[i])
                         pick = order[:k]
                     else:  # vote
+                        if 'withhold' in txt.lower() and random.random() < 0.3:   # sometimes withhold
+                            if touch or random.random() < .5: press(page.locator('#panel .btnrow button', has_text='Withhold'))
+                            else: page.keyboard.press('w')
+                            continue
                         if st['role'] == 'agent' and full:
                             pick = [max(sel, key=lambda i: full[i])]
                         else:
@@ -158,7 +162,7 @@ def run():
                         IJ_clear(page)
                     elif t == 'vote_pred' and 'who will' in st['html'].lower():
                         probs = pr['probs']; best = max(probs, key=lambda k: probs[k])
-                        name = 'You' if best == '0' else chr(64 + int(best))
+                        name = 'Withholds' if best == '-1' else 'You' if best == '0' else chr(64 + int(best))
                         btn = page.locator('#panel .btnrow button', has_text=name).first
                         press(btn); IJ_clear(page)
                     else:

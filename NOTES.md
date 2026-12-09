@@ -197,4 +197,50 @@ R can't see your misfires, so after one of them R's view of you, and (if R is a 
     - it reveals when exposed (0.44, but its guess of your suspicion of it is 0.73).
   - **Simulated sessions:** R baited 1–2 times in each game where it was loyal and unsure. A simulated Mole player revealed to a baiting R in 2 of 5 such games.
   - **Both versions,** desktop and phone: no errors or overflow; pass-and-play had no leaks, equal turns and consistent results.
-- **Not tuned yet:** with the 0.5 audit line, a loyal R rarely audits a careful Mole (its suspicion stays near 0.4–0.5). Balance between roles under the new defaults should be simulated before piloting.
+- **Not tuned yet:** see "Balance simulation" below (done; two bot changes).
+
+## Balance simulation, Double Agent bot version (Dec 2026)
+Script: `tests/balance_sim.js` (Node; loads the model code straight from tasks/double-agent.html and plays bot R against scripted players). 300 games per cell; win = the player's side wins.
+
+**Scripted players.**
+- Loyal: *ideal-c* (audits if the Bayesian suspicion of R > c, c = 0.3…0.8; best c reported), *tally-1* / *tally-2* (audits after ≥1 / ≥2 failures it didn't cause), *never* (never audits).
+- Mole: *ideal* (each chip picked by the page's own decision grader; reveal by its grader), *strategic* (R's own rule, nerve 0), *reckless* (sabotages at the stake rate), *always*.
+
+**Before the change (defaults, R baits ≤2, reveals when exposed):**
+
+| Matchup | ideal | heuristic | naive |
+|---|---|---|---|
+| You loyal vs Mole R | 0.94 | tally-1 1.00, tally-2 0.84 | never 0.36 |
+| You loyal vs loyal R | 0.54–0.66 | tally-1 0.43 | never 0.83 |
+| You Mole vs loyal R | 0.91 | strategic 0.25 | reckless 0.05 |
+| You Mole vs Mole R (alliance) | 0.00 | strategic 0.20 | reckless 0.20 |
+
+**Findings.**
+- **R is weak in both roles, in different ways.** As a Mole it's caught by any player who audits; as loyal it is exploited by a careful Mole.
+- **A Mole R can't beat an auditing loyal player — structural, not a tuning issue.** To reach the target a Mole must cause failures its partner can see. Tally-1 catches 97–100% of Mole Rs under every setting tried (audit line 0.35–0.5, accidents 10–20%, target 5–6, more cautious nerve margins). The price of tally-1 is false alarms against a loyal R, which is where loyal skill shows.
+- **The perfect Mole wins mainly on free stars.** It sabotages only ~1.6 times in 9 rounds; R's accidents and baits do the rest. Turning R's baiting off cuts its win rate from ~0.91 to ~0.73.
+- **R confessed to passive loyal players.** Its "reveal when exposed" rule fired in ~25% of Mole-R games even against a player who never audits.
+- **Lowering R's audit line is not the fix.** At 0.4 R wrongly audits loyal players 30–46% of the time and a perfect Mole drops to ~0.22.
+- **A lower Mole prior (0.35)** makes wrong audits costlier but alliances nearly vanish (5–8%). Kept at 0.5.
+- **Higher accident rates** only add loyal-vs-loyal false alarms.
+
+**Changes made (bot R only; rules and model unchanged):**
+1. R reveals only if its belief that you're a Mole is > 0.5 (plus the old weighing).
+2. R baits at most once per game (was twice).
+
+**After (same scripted players, 10% accidents, target 5):**
+
+| Matchup | ideal / best | heuristic | naive |
+|---|---|---|---|
+| You loyal vs Mole R | 0.98 (c=0.4) | tally-1 0.98 | never 0.14–0.17 |
+| You loyal vs loyal R | 0.59–0.64 | tally-1 0.56 | never ~0.83 |
+| You loyal, both R types | 0.79–0.81 | tally-1 0.77 | never 0.48–0.50 |
+| You Mole vs loyal R | 0.82–0.90 (seed noise) | strategic 0.15 | reckless 0.03 |
+| You Mole vs Mole R (alliance) | — | strategic 0.11–0.18 | reckless 0.15–0.19 |
+
+- Loyal skill gap (best vs never) grew from ~0.17 to ~0.30; Mole skill gap stays very large (0.84 vs 0.03).
+- **Still loyal-favoured for typical play.** A mid-skill player wins ~0.8 as loyal but only ~0.15–0.3 as a Mole. If you want closer roles, the cleanest lever is **target 6★** (perfect Mole 0.84 → 0.69, loyal-vs-loyal false alarms down), but it also lowers strategic Moles to ~0.13. Not applied.
+
+## Debrief plots from gameplay (Dec 2026, bot version)
+Added `sessionPlotsHTML` to tasks/double-agent.html: wins by matchup, R's suspicion of you per game (all four pairings), perfect-reasoner suspicion of R per game (four pairings), sabotage vs heat, audit/reveal decisions vs suspicion, decision quality by game. The analysis records now also keep R's actual belief each round (`rSusp`), the heat before each Mole chip (`heat`, also logged as `fair` on Mole `chip` rows), and the perfect reasoner's suspicion at each showdown decision (`p`). Pass-and-play does not have these plots yet.
+- Notebook: section 3b of analysis/double_agent_analysis.ipynb draws the same plots for every participant and adds heat sensitivity, agreement with the >50% rule at showdowns, and decision quality (mean and slope over games) to the participant table. `partner_susp_actual` on `outcome` rows is now logged in every game (it was blank when you were loyal and R a Mole). data/example/double_agent/ was regenerated from the current version (P01 Standard with questions off, P02–P03 eight games with all questions on).

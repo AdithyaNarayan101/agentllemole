@@ -139,15 +139,26 @@ A two-player social-deduction game: you and a bot partner (Agent R). It opens on
 
 **As a Mole:**
 - **Sabotage:** R sabotages only when a failure would keep your (estimated) suspicion of it under the audit line, at stake-dependent rates, with a hidden "nerve" margin per game. Otherwise it lies low. This also serves as its signal to a possible fellow Mole.
-- **Reveal:** R reveals if P(you're a Mole) × P(you've recognised it and will reveal) > P(you're loyal) × P(you wouldn't audit it if it hid). P(you've recognised it) is R's estimate of your suspicion of it, from its own chips.
+- **Reveal:** R reveals only if it thinks you're more likely a Mole than not (P > 50%) **and** P(you're a Mole) × P(you've recognised it and will reveal) > P(you're loyal) × P(you wouldn't audit it if it hid). P(you've recognised it) is R's estimate of your suspicion of it, from its own chips.
 - **What this means in practice:**
   - It **hides** when it never sabotaged, even if it suspects you: you can't have recognised it.
   - It **reveals** when it has signalled and you've failed when it passed.
-  - It also **reveals when exposed anyway** (you'd audit it if it hid).
+  - It does **not** reveal just because it feels exposed: unless it thinks you're probably a Mole, it hides and takes its chances (earlier versions confessed to passive loyal players in about a quarter of games).
 
 **As a loyal agent:**
-- **Baits:** R fails on purpose, at most twice per game and only from round 3, when its suspicion of you is in the uncertain middle (30% to the audit line + 10%). Only when baiting and two Moles are both on.
+- **Baits:** R fails on purpose, at most once per game and only from round 3, when its suspicion of you is in the uncertain middle (30% to the audit line + 10%). Only when baiting and two Moles are both on.
 - **Audit:** R audits at the showdown if its suspicion of you is above the audit line.
+
+**Debrief plots (moves only, no questions needed).** The end screen shows "Your games at a glance":
+- **Wins by matchup:** you loyal vs Mole R / loyal R, you Mole vs loyal R / Mole R (alliances).
+- **R's suspicion that you're a Mole:** one trace per game, coloured by all four pairings, with the audit line. (When R is loyal this is what it audits on; when R is a Mole it's what its reveal decision uses.)
+- **Perfect reasoner: chance R is a Mole:** one trace per game, coloured by all four pairings.
+- **Sabotage vs. heat:** each Mole chip (sabotage or support) against R's likely suspicion of you before it (the `fair` column on Mole `chip` rows), with the sabotage rate per 20-point band.
+- **Showdown: did you audit / reveal?** each decision against the perfect reasoner's suspicion of R; shows where your switch point sits.
+- **Decision quality by game:** the win chance of your graded choices as a share of the best choice, per game.
+Plots of question answers (when questions are on) follow under "Question answers".
+
+**Balance:** see `tests/balance_sim.js` and the "Balance simulation" section of NOTES.md.
 
 **In the data:** R's baits are logged on the `outcome` row (`R baited (failed on purpose)`). R's showdown reasoning is on the `bot_audit` row (`partner_susp_actual` = its belief you're a Mole, `partner_heat_actual` = its guess of your suspicion of it).
 
@@ -304,10 +315,11 @@ To try them on the simulated example sessions, set `IJ_DATA=../data/example/insi
 **Double Agent notebook**
 1. Settings and data quality.
 2. Win rates by role × partner type, how games ended, and showdowns.
+   - **Gameplay at a glance (moves only, works with questions off):** the debrief plots for every participant: wins by matchup (alliances in two-Mole games), R's suspicion of you and the perfect reasoner's suspicion of R round by round (one trace per game, coloured by pairing), sabotage vs. heat with a **heat sensitivity** score (sabotage rate at heat < 35% minus at ≥ 35%), showdown audits/reveals against the perfect reasoner's suspicion (agreement with the > 50% rule), and decision quality by game (with a per-game slope). These scores join the per-participant table.
 3. 0th order: suspicion vs. `ideal` (MAE, r, Brier score against the truth, calibration).
 4. 1st order: R's suspicion of you vs. `fair`, and the egocentric test of answer − fair in your own misfire rounds compared with other rounds.
 5. 2nd order: what R thinks you suspect, regressed as `answer ~ fair + own suspicion`.
 6. Predictions: sabotage (fair vs. the reckless stake rate) and audits (fair vs. actual, Brier score).
-7. Decisions: showdown audits against the 50% rule, and chip choices (share best, regret, fail rate by stake).
+7. Decisions: showdown audits and reveals against the 50% rule, and chip choices (share best, regret, fail rate by stake).
 8. Depth profile: accuracy at orders 0–3 per participant.
 9. R's suspicion of you over rounds (actual / fair / your estimate), and the per-participant table.

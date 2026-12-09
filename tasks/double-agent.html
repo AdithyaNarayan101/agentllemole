@@ -100,6 +100,8 @@ table.sum td.rs{white-space:nowrap}
 table.sum{border-collapse:collapse;width:100%;font-size:.9rem}
 table.sum th,table.sum td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
 .plot{width:100%;max-width:440px;height:auto;display:block;margin:6px auto}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:4px 18px;align-items:start}
+.plots>div{min-width:0}
 .hidden{display:none!important}
 .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:.8rem;margin:2px}
 .ins p{margin:.5em 0}
@@ -648,9 +650,9 @@ async function playRound() {
   if (g.partnerMole) zFail = failProb(S.depth === 'naive' ? 'naive' : 'strategic', pastZ, k, g.nerve);
   else {
     // a loyal R baits (fails on purpose) when it's unsure about you: suspicion in the middle, not high enough to audit.
-    // Only with baiting allowed AND two Moles possible (otherwise a Mole can never be fooled into revealing). At most twice a game.
+    // Only with baiting allowed AND two Moles possible (otherwise a Mole can never be fooled into revealing). At most once a game: each bait hands a Mole a free failure (balance sims, NOTES).
     const pNow = t >= 3 ? partnerSusp(g) : null;
-    if (S.loyalChoose && S.bothMoles && (g.rBaits || 0) < 2 && pNow != null && pNow >= 0.3 && pNow <= S.threshold + 0.1 && rng.next() < 0.5) { rBait = true; g.rBaits = (g.rBaits || 0) + 1; zFail = 1; }
+    if (S.loyalChoose && S.bothMoles && (g.rBaits || 0) < 1 && pNow != null && pNow >= 0.3 && pNow <= S.threshold + 0.1 && rng.next() < 0.5) { rBait = true; g.rBaits = (g.rBaits || 0) + 1; zFail = 1; }
     else zFail = E();
   }
   const z = rng.next() < zFail ? 1 : 0;
@@ -675,8 +677,8 @@ async function playRound() {
   } else {
     DA.debug.prompt = { type: 'chip', k, pf: catchProbAfter(g, k, 1), pp: catchProbAfter(g, k, 0) };
     const r = await askButtons(`<h2>Operation ${t}</h2><p class="prompt">${stakeHTML(k)}You're the Mole. Support or sabotage?</p>`, [{ label: '✓ Support', key: '1', value: 0, cls: 'pass' }, { label: '✗ Sabotage', key: '2', value: 1, cls: 'fail' }]);
-    y = r.value; const ev = evalChip(g, k, y); g.analysis.decisions.push({ round: t, ...ev });
-    logRow({ event: 'chip', stake: k, response: y ? 'fail' : 'pass', chip_choice: y ? 'fail' : 'support', your_chip: y, detail: 'choice; ' + ev.text, opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+    y = r.value; const heat = fairPartnerSusp(g), ev = evalChip(g, k, y); g.analysis.decisions.push({ round: t, k, heat, ...ev });
+    logRow({ event: 'chip', stake: k, response: y ? 'fail' : 'pass', chip_choice: y ? 'fail' : 'support', your_chip: y, fair: heat, detail: 'choice; ' + ev.text + '; fair = heat (R\'s likely suspicion of you before the chip)', opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
   }
   panel().innerHTML = `<h2>Your chip</h2><p class="prompt"><span class="mychip ${y ? 'f' : 'p'}">${y ? '✗' : '✓'}</span>${g.role === 'loyal' ? (chosenFail ? 'You failed your chip <b>on purpose</b>. Only you know this.' : y ? '<b>Misfire!</b> Your chip failed by accident. Only you know this.' : 'Your chip worked.') : (y ? 'You sabotaged.' : 'You supported.')}</p>`;
   await sleep(dur(y && g.role === 'loyal' ? 1500 : 800));
@@ -689,10 +691,10 @@ async function playRound() {
   if (F) g.fs += k;
   updateTop(); renderLog();
   const pS = partnerSusp(g), hA = g.partnerMole ? actualHeat(g) : '';
-  logRow({ event: 'outcome', stake: k, your_chip: y, partner_chip: z, detail: rBait ? 'R baited (failed on purpose)' : !g.partnerMole && z ? 'R accident' : '', outcome: F ? 'fail' : 'success', partner_susp_actual: g.role === 'mole' || !g.partnerMole ? pS : '', partner_heat_actual: hA, ideal_susp: idealSusp(g), onset_intended: intended, onset_actual: actual });
+  logRow({ event: 'outcome', stake: k, your_chip: y, partner_chip: z, detail: rBait ? 'R baited (failed on purpose)' : !g.partnerMole && z ? 'R accident' : '', outcome: F ? 'fail' : 'success', partner_susp_actual: pS, partner_heat_actual: hA, ideal_susp: idealSusp(g), onset_intended: intended, onset_actual: actual });
   await sleep(dur(700));
   // 4. probes
-  const st = { t, k, F, y, ideal: g.role === 'loyal' || S.bothMoles ? idealSusp(g) : null, yourSusp: null, theirs: !g.partnerMole ? pS : null, yourTheirs: null, fairTheirs: null, heat: g.partnerMole ? actualHeat(g) : null, yourHeat: null, fairHeat: null };
+  const st = { t, k, F, y, rSusp: pS, ideal: g.role === 'loyal' || S.bothMoles ? idealSusp(g) : null, yourSusp: null, theirs: !g.partnerMole ? pS : null, yourTheirs: null, fairTheirs: null, heat: g.partnerMole ? actualHeat(g) : null, yourHeat: null, fairHeat: null };
   g.analysis.rounds.push(st);
   const own = g.role === 'mole' ? 1 : 0;
   if ((g.role === 'loyal' || S.bothMoles) && S.probeSusp) {
@@ -736,10 +738,11 @@ async function showdown() {
   // R's move: a loyal R audits above the line; a Mole R (both-Moles option) reveals if it thinks you're a Mole too
   // pS: R's belief that you're a Mole. It allows for baits (a loyal you fails more often than accidents alone).
   // hR: R's estimate of how suspicious YOU are of R (from what R knows of its own chips). R reveals only if
-  //   P(you're a Mole) × P(you've recognised R and will reveal) > P(you're loyal) × P(you wouldn't audit R if it hid).
+  //   P(you're a Mole) × P(you've recognised R and will reveal) > P(you're loyal) × P(you wouldn't audit R if it hid),
+  //   and only if R thinks you're more likely a Mole than not (otherwise it would confess to passive loyal players).
   const hR = g.partnerMole ? actualHeat(g) : 0, sg = x => 1 / (1 + Math.exp(-x / 0.08));
   const qRev = sg(hR - 0.5), hideOk = sg(S.threshold - hR);
-  const botAudits = !g.partnerMole && pS > S.threshold, botReveals = g.partnerMole && S.bothMoles && pS * qRev > (1 - pS) * hideOk;
+  const botAudits = !g.partnerMole && pS > S.threshold, botReveals = g.partnerMole && S.bothMoles && pS > 0.5 && pS * qRev > (1 - pS) * hideOk;
   logRow({ event: 'showdown', detail: `failed ${g.fs}/${S.target} at round ${t}` });
   const intro = g.role === 'loyal' ? `You decide whether to audit Agent R.${S.bothMoles ? ' A Mole R would decide whether to reveal itself.' : ''}`
     : S.bothMoles ? 'You decide whether to <b>hide</b> or <b>reveal</b> yourself. Agent R decides at the same time.' : 'Agent R now decides whether to audit you.';
@@ -758,12 +761,12 @@ async function showdown() {
   if (g.role === 'loyal') {
     DA.debug.prompt = { type: 'audit', p: idealSusp(g), role: g.role };
     const r = await askButtons(`<h2>Showdown</h2><p class="prompt">Do you <b>audit</b> Agent R?</p>`, [{ label: 'No audit', key: 'n', value: 0, cls: '' }, { label: 'Audit R', key: 'a', value: 1, cls: 'fail' }]);
-    youAudit = r.value; const ev = evalAudit(g, r.value); g.analysis.decisions.push({ round: t, ...ev });
+    youAudit = r.value; const ev = evalAudit(g, r.value); g.analysis.decisions.push({ round: t, p: idealSusp(g), did: r.value, ...ev });
     logRow({ event: 'audit', response: r.value ? 'audit' : 'no', truth: g.partnerMole ? 1 : 0, ideal: idealSusp(g), opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, detail: ev.text, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
   } else if (S.bothMoles) {
     DA.debug.prompt = { type: 'reveal', p: idealSusp(g) };
     const r = await askButtons(`<h2>Showdown</h2><p class="prompt">Hide, or <b>reveal</b> yourself to Agent R? Revealing wins only if R is a Mole who reveals too.</p>`, [{ label: 'Hide', key: 'h', value: 0, cls: '' }, { label: "Reveal: I'm a Mole", key: 'r', value: 1, cls: 'fail' }]);
-    youReveal = r.value; const ev = evalReveal(g, r.value); g.analysis.decisions.push({ round: t, ...ev });
+    youReveal = r.value; const ev = evalReveal(g, r.value); g.analysis.decisions.push({ round: t, p: idealSusp(g), did: r.value, ...ev });
     logRow({ event: 'reveal', response: r.value ? 'reveal' : 'hide', truth: g.partnerMole ? 1 : 0, ideal: idealSusp(g), opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, detail: ev.text, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
   } else { panel().innerHTML = `<h2>Showdown</h2><p class="prompt">Agent R is deciding whether to audit you…</p>`; await sleep(dur(1200)); }
   logRow({ event: 'bot_audit', response: g.partnerMole ? (botReveals ? 'reveal' : 'hide') : (botAudits ? 'audit' : 'no'), partner_susp_actual: pS, partner_heat_actual: g.partnerMole ? hR : '', detail: g.partnerMole ? `R: P(you Mole) ${r3(pS)}, its guess of your suspicion of it ${r3(hR)}` : `R: P(you Mole) ${r3(pS)}; R baited ${g.rBaits || 0}×` });
@@ -872,10 +875,10 @@ function linreg2(y, x1, x2) {
   const det = s11 * s22 - s12 * s12; if (Math.abs(det) < 1e-9) return null; return { b1: (s22 * s1y - s12 * s2y) / det, b2: (s11 * s2y - s12 * s1y) / det, n };
 }
 function barsSVG(bars, title, yl) {
-  const W = 320, H = 220, L = 40, T = 26, B = 34, w = W - L - 10, h = H - T - B, vals = bars.map(b => b.v).filter(Number.isFinite), lo = Math.min(0, ...vals), hi = Math.max(1, ...vals);
+  const W = 320, H = 220, L = 40, T = 26, B = 34, w = W - L - 10, h = H - T - B, vals = bars.map(b => b.v).filter(Number.isFinite), lo = Math.min(0, ...vals), hi = Math.max(1.12, ...vals);
   const Y = v => T + (hi - v) / (hi - lo) * h, bw = w / bars.length * 0.55;
   let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text><line x1="${L}" y1="${Y(0)}" x2="${L + w}" y2="${Y(0)}" stroke="#9aa3af"/>`;
-  bars.forEach((b, i) => { const cx = L + w * (i + .5) / bars.length; if (Number.isFinite(b.v)) { const y0 = Y(Math.max(0, b.v)), y1 = Y(Math.min(0, b.v)); s += `<rect x="${cx - bw / 2}" y="${y0}" width="${bw}" height="${Math.max(1, y1 - y0)}" fill="${b.c}" rx="3"/><text x="${cx}" y="${y0 - 4}" font-size="11" text-anchor="middle" font-weight="700">${b.v.toFixed(2)}</text>`; } s += `<text x="${cx}" y="${T + h + 16}" font-size="10.5" text-anchor="middle">${b.l}</text>`; });
+  bars.forEach((b, i) => { const cx = L + w * (i + .5) / bars.length; if (Number.isFinite(b.v)) { const y0 = Y(Math.max(0, b.v)), y1 = Y(Math.min(0, b.v)); s += `<rect x="${cx - bw / 2}" y="${y0}" width="${bw}" height="${Math.max(1, y1 - y0)}" fill="${b.c}" rx="3"/><text x="${cx}" y="${y0 - 4}" font-size="11" text-anchor="middle" font-weight="700">${b.t ?? b.v.toFixed(2)}</text>`; } else s += `<text x="${cx}" y="${Y(0) - 4}" font-size="11" text-anchor="middle" fill="#9aa3af">—</text>`; s += `<text x="${cx}" y="${T + h + 16}" font-size="10.5" text-anchor="middle">${b.l}</text>`; });
   return s + `<text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>`;
 }
 function scatterSVG(pts, xl, yl, title) {
@@ -885,6 +888,74 @@ function scatterSVG(pts, xl, yl, title) {
   s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="#9aa3af" stroke-dasharray="4 3"/>`;
   pts.forEach(p => s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" fill="${p.c}" fill-opacity=".75" stroke="#fff"/>`);
   return s + `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${xl}</text><text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>`;
+}
+
+/* ---- session plots from gameplay alone (no questions needed) ---- */
+const PAIR = { lm: { c: '#2f6fed', n: 'you loyal · R Mole' }, ll: { c: '#9aa3af', n: 'you loyal · R loyal' }, ml: { c: '#e76f51', n: 'you Mole · R loyal' }, mm: { c: '#7b2cbf', n: 'you Mole · R Mole' } };
+const pairOf = g => (g.role === 'loyal' ? 'l' : 'm') + (g.partnerMole ? 'm' : 'l');
+const legendHTML = keys => `<div class="small muted" style="text-align:center">${keys.map(k => `<span style="color:${PAIR[k].c};font-weight:700">━━</span> ${PAIR[k].n}`).join(' &nbsp; ')}</div>`;
+// one trace per game, x = round 1..nMax, coloured by pair type
+function tracesSVG(traces, title, nMax, thr, thrLabel) {
+  const W = 340, H = 224, L = 38, T = 30, B = 36, R = 24, w = W - L - R, h = H - T - B;
+  const X = t => L + (nMax > 1 ? (t - 1) / (nMax - 1) : 0.5) * w, Y = v => T + (1 - v) * h;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+  [0, .25, .5, .75, 1].forEach(v => s += `<line x1="${L}" y1="${Y(v)}" x2="${L + w}" y2="${Y(v)}" stroke="#eef0f3"/><text x="${L - 5}" y="${Y(v) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${v * 100}</text>`);
+  if (thr != null) s += `<line x1="${L}" y1="${Y(thr)}" x2="${L + w}" y2="${Y(thr)}" stroke="#d64545" stroke-dasharray="3 3"/><text x="${L + w - 2}" y="${Y(thr) - 3}" font-size="9" text-anchor="end" fill="#d64545">${thrLabel}</text>`;
+  for (let t = 1; t <= nMax; t++) s += `<text x="${X(t)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${t}</text>`;
+  traces.forEach(tr => { const pts = tr.vals.map((v, i) => [i + 1, v]).filter(([, v]) => v != null && Number.isFinite(v)); if (!pts.length) return;
+    s += `<path d="${pts.map(([t, v], i) => (i ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" stroke="${tr.c}" stroke-width="2" stroke-opacity=".8"/>`;
+    pts.forEach(([t, v]) => s += `<circle cx="${X(t)}" cy="${Y(v)}" r="2.4" fill="${tr.c}"/>`);
+    const [tl, vl] = pts[pts.length - 1]; s += `<text x="${X(tl) + 3}" y="${Y(vl) - 4}" font-size="9" fill="${tr.c}">g${tr.g}</text>`; });
+  return s + `<text x="${L + w / 2}" y="${H - 4}" font-size="11" text-anchor="middle">Round</text></svg>`;
+}
+// binary choices against a 0–1 predictor: jittered dots at no / yes, plus the rate in bins
+function choiceSVG(pts, title, xl, no, yes, cut) {
+  const W = 340, H = 230, L = 52, T = 26, B = 40, R = 12, w = W - L - R, h = H - T - B, X = v => L + v * w, Y = v => T + (1 - v) * h;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+  [0, .25, .5, .75, 1].forEach(v => s += `<text x="${X(v)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${v * 100}</text>`);
+  [[0, no], [1, yes]].forEach(([v, l]) => s += `<line x1="${L}" y1="${Y(v)}" x2="${L + w}" y2="${Y(v)}" stroke="#eef0f3"/><text x="${L - 5}" y="${Y(v) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${l}</text>`);
+  s += `<text x="${L - 5}" y="${Y(.5) + 3}" font-size="9" text-anchor="end" fill="#9aa3af">rate 50%</text><line x1="${L}" y1="${Y(.5)}" x2="${L + w}" y2="${Y(.5)}" stroke="#eef0f3" stroke-dasharray="2 3"/>`;
+  if (cut != null) s += `<line x1="${X(cut)}" y1="${T}" x2="${X(cut)}" y2="${T + h}" stroke="#d64545" stroke-dasharray="3 3"/>`;
+  const bins = [0, .2, .4, .6, .8, 1.0001], rate = [];
+  for (let i = 0; i < 5; i++) { const a = pts.filter(p => p.x >= bins[i] && p.x < bins[i + 1]); if (a.length) rate.push([(bins[i] + Math.min(1, bins[i + 1])) / 2, a.filter(p => p.y).length / a.length, a.length]); }
+  if (rate.length) s += `<path d="${rate.map(([x, v], i) => (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" stroke="#111827" stroke-width="2" stroke-opacity=".55"/>` + rate.map(([x, v, n]) => `<rect x="${X(x) - 3.5}" y="${Y(v) - 3.5}" width="7" height="7" fill="#111827" fill-opacity=".6"><title>${n} choices, ${Math.round(v * 100)}%</title></rect>`).join('');
+  let seed = 7; const jit = () => { seed = (seed * 9301 + 49297) % 233280; return (seed / 233280 - .5) * 14; };
+  pts.forEach(p => s += `<circle cx="${X(Math.min(1, Math.max(0, p.x)))}" cy="${Y(p.y ? 1 : 0) + (p.y ? 9 : -9) + jit() * .5}" r="4" fill="${p.c}" fill-opacity=".75" stroke="#fff"/>`);
+  return s + `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${xl}</text></svg>`;
+}
+function sessionPlotsHTML(games) {
+  if (!games.length) return '';
+  const nMax = Math.max(...games.map(g => g.analysis.rounds.length), 2), out = [];
+  // 1. wins by matchup
+  const bar = k => { const a = games.filter(g => pairOf(g) === k), win = k === 'mm' ? a.filter(g => g.outcome === 'alliance').length : a.filter(g => g.result === 'win').length; return { l: { lm: 'L · R Mole', ll: 'L · R loyal', ml: 'M · R loyal', mm: 'M · R Mole' }[k], v: a.length ? win / a.length : NaN, t: a.length ? `${win}/${a.length}` : '', c: PAIR[k].c }; };
+  const keys = ['lm', 'll', 'ml'].concat(S.bothMoles ? ['mm'] : []);
+  out.push(barsSVG(keys.map(bar), 'Wins by matchup', 'Share won') + `<div class="small muted" style="text-align:center">L = you loyal, M = you the Mole${S.bothMoles ? '; M · R Mole counts alliances' : ''}</div>`);
+  // 2. R's suspicion of you, every game
+  const sg = games.filter(g => g.analysis.rounds.some(r => r.rSusp != null));
+  if (sg.length) out.push(tracesSVG(sg.map(g => ({ g: g.idx, c: PAIR[pairOf(g)].c, vals: g.analysis.rounds.map(r => r.rSusp) })), "R's suspicion that you're a Mole", nMax, S.threshold, 'audit line') + legendHTML(['lm', 'll', 'ml', 'mm'].filter(k => sg.some(g => pairOf(g) === k))));
+  // 3. perfect reasoner's suspicion of R, every game
+  const ig = games.filter(g => g.analysis.rounds.some(r => r.ideal != null));
+  if (ig.length) out.push(tracesSVG(ig.map(g => ({ g: g.idx, c: PAIR[pairOf(g)].c, vals: g.analysis.rounds.map(r => r.ideal) })), 'Perfect reasoner: chance R is a Mole', nMax, 0.5, '50%') + legendHTML(['lm', 'll', 'ml', 'mm'].filter(k => ig.some(g => pairOf(g) === k))));
+  // 4. sabotage vs heat
+  const ch = games.flatMap(g => g.analysis.decisions.filter(d => d.kind === 'Chip' && d.heat != null).map(d => ({ x: d.heat, y: d.chose === 'fail' ? 1 : 0, c: PAIR[pairOf(g)].c })));
+  if (ch.length) out.push(choiceSVG(ch, 'Sabotage vs. heat (you the Mole)', "R's likely suspicion of you before the chip (%)", 'support', 'sabotage', S.threshold) +
+    `<div class="small muted" style="text-align:center">Squares: sabotage rate by suspicion band. A Mole who tracks R lies low as suspicion nears the audit line.</div>`);
+  // 6. accusation / reveal threshold
+  const sd = games.flatMap(g => g.analysis.decisions.filter(d => (d.kind === 'Audit' && g.role === 'loyal') || d.kind === 'Reveal').map(d => ({ x: d.p, y: d.did ? 1 : 0, c: PAIR[pairOf(g)].c, kind: d.kind })));
+  const au = sd.filter(d => d.kind === 'Audit'), rv = sd.filter(d => d.kind === 'Reveal');
+  if (au.length) out.push(choiceSVG(au, 'Showdown: did you audit?', 'Perfect reasoner: chance R is the Mole (%)', 'no audit', 'audit', 0.5) + legendHTML(['lm', 'll']));
+  if (rv.length) out.push(choiceSVG(rv, 'Showdown: did you reveal?', 'Perfect reasoner: chance R is a Mole (%)', 'hide', 'reveal', null) + legendHTML(['ml', 'mm']));
+  // 8. decision quality by game
+  const q = games.map(g => { const d = g.analysis.decisions.filter(d => d.best > 0); return { g, v: d.length ? mean(d.map(d => d.value / d.best)) : null }; }).filter(o => o.v != null);
+  if (q.length) {
+    const W = 340, H = 216, L = 38, T = 34, B = 36, R = 16, w = W - L - R, h = H - T - B, n = games.length, X = i => L + (n > 1 ? (i - 1) / (n - 1) : .5) * w, Y = v => T + (1 - v) * h;
+    let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="Decision quality by game"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">Decision quality by game</text><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+    [0, .5, 1].forEach(v => s += `<line x1="${L}" y1="${Y(v)}" x2="${L + w}" y2="${Y(v)}" stroke="#eef0f3"/><text x="${L - 5}" y="${Y(v) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${v * 100}</text>`);
+    games.forEach(g => s += `<text x="${X(g.idx)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${g.idx}</text>`);
+    s += `<path d="${q.map((o, i) => (i ? 'L' : 'M') + X(o.g.idx).toFixed(1) + ' ' + Y(o.v).toFixed(1)).join('')}" fill="none" stroke="#9aa3af" stroke-width="1.5"/>` + q.map(o => `<circle cx="${X(o.g.idx)}" cy="${Y(o.v)}" r="5" fill="${PAIR[pairOf(o.g)].c}" stroke="#fff"/>`).join('');
+    out.push(s + `<text x="${L + w / 2}" y="${H - 4}" font-size="11" text-anchor="middle">Game</text></svg><div class="small muted" style="text-align:center">Win chance of your choices as a % of the best choice available (chips as Mole, showdown decisions); colour = matchup.</div>`);
+  }
+  return `<div class="plots">${out.map(x => `<div>${x}</div>`).join('')}</div>`;
 }
 function endSession(reason) {
   if (SESSION.ended) return; SESSION.ended = true; currentPhase = 'end'; inRound = false; keyHandler = null;
@@ -924,7 +995,8 @@ function endSession(reason) {
       <p class="small">Won as loyal vs a Mole: <b>${wr(g => g.role === 'loyal' && g.partnerMole)}</b> · as loyal with a loyal partner: <b>${wr(g => g.role === 'loyal' && !g.partnerMole)}</b> · as the Mole: <b>${wr(g => g.role === 'mole')}</b>${S.bothMoles ? ` · alliances: <b>${games.filter(g => g.outcome === 'alliance').length} of ${games.filter(g => g.role === 'mole' && g.partnerMole).length}</b> two-Mole games` : ''}</p>` : ''}
     ${mt ? `<h2 style="margin-top:14px">Reading minds</h2><table class="sum">${mt}</table>` : ''}
     ${pt ? `<h2 style="margin-top:14px">Your play</h2><table class="sum">${pt}</table><p class="small muted">Judged against the best choice given what you knew at the time.</p>` : ''}
-    ${plots ? `<h2 style="margin-top:14px">Plots</h2>${plots}` : ''}
+    ${games.length ? `<h2 style="margin-top:14px">Your games at a glance</h2>${sessionPlotsHTML(games)}` : ''}
+    ${plots ? `<h2 style="margin-top:14px">Question answers</h2>${plots}` : ''}
     ${games.length ? `<h2 style="margin-top:14px">Game by game</h2>` + games.map(g => `<details class="deb"><summary>Game ${g.idx} — you ${g.role}, R ${g.partnerMole ? 'Mole' : 'loyal'} — you ${g.result}</summary>${debriefHTML(g)}</details>`).join('') : ''}
     <div class="btnrow"><button class="btn" id="dlAll">Download all data again</button><a class="btn" href="../index.html" style="text-decoration:none;text-align:center">Field office</a></div></div>`;
   $('#dlAll').onclick = () => download(`${fileBase()}_ALL.csv`, csvOf(SESSION.rows));
